@@ -15,6 +15,8 @@
 
 - [沟通记录](沟通记录/index.md)：日常微信/会议/客户沟通记录沉淀，含要点提炼与后续跟进建议。
 
+- [战略规划](战略规划/index.md)：三年战略规划（SP）原稿归档——BG 总集规划、分公司 SP、目标分解表口径对照，原稿保留在各自 `原稿/` 下。
+
 - [案例](案例/index.md)：可复用的设计/方案案例库，含原型文件与思路提炼。
 
 - [ClaudeCode](ClaudeCode/index.md)：Claude Code 使用、环境搭建与排查沉淀。
@@ -25,7 +27,7 @@
 
 - [素材](素材/index.md)：产品界面截图与图示素材（开评标系统辅助评标AI、陕西公共资源/江苏水利智能辅助评标形式评审等），每条带画面要点导读与关键字，做方案/原型时找参考。
 
-- [技能](skill/index.md)：yuan脑爆调研、yuanskill-pro提示词与技能优化、tender-template-structuring招标范本结构化切分、m8-mobile-cross-platform M8跨端开发、epoint-mobile-dev 交易App移动端开发，附Codex安装说明。
+- [技能](skill/index.md)：yuan脑爆调研、yuanskill-pro提示词与技能优化、tender-template-structuring招标范本结构化切分、m8-mobile-cross-platform M8跨端开发、epoint-mobile-dev 交易App移动端开发、gemini-frontend-design Google官方前端设计规范，附安装与使用说明。
 
 ## 使用与维护
 
