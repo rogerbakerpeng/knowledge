@@ -7,6 +7,7 @@
 | 010-电子交易APP基础学习资料 | 电子交易 M8 App 官方学习包：介绍/部署(7.X+8.0)/审批页/接口/交易信息/中心端/会员端/微信小程序，含 FMUI 框架文件 | [条目说明](010-电子交易APP基础学习资料/index.md) |
 | 020-ejsv4框架包源码 | @epoint-mrc/ejsv4 4.2.23 源码（EJS JS 桥），src/api 含 dd/f9/h5/uni/xm 各端适配 + showcase 示例 | [条目说明](020-ejsv4框架包源码/index.md) |
 | 030-交易APP移动端架构分析 | cs0822.apk 静态分析+反编译结论：EMP8/EJS/H5 关系、EJS 全链路、8.0 交付全景、菜单配置、V7 接口规范 | [条目说明](030-交易APP移动端架构分析/index.md) |
+| 040-不见面开标H5 | 移动开标大厅 H5（ejs.m8.withoutmeeting）：技术路线（独立工程 + 共用 App token）、启动链、返回丢失筛选的修复、依赖版本锁定（ejsv4 4.0.2-d / vue 2.6.12）与白屏排查、构建发布 | [条目说明](040-不见面开标H5/index.md) |
 
 **关键字**：EMP8、M8基座、M8跨端框架、EJS、JSBridge、EpointJSBridge、FMUI、一网通办、不见面开标、标证通、CA签名、MQTT、待办审批移动端、V7接口、frameztbv8、ejs.callApi、tpframe、tpbidder。
 
