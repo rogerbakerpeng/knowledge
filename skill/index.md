@@ -7,10 +7,13 @@
 | tender-template-structuring | 招标文件范本结构化切分：代理端招标菜单与标记埋点、投标菜单节点与html、扫描件清单；支持已批注/原始/换版三种场景 | [技能定义](tender-template-structuring/SKILL.md) · [使用说明](tender-template-structuring/使用说明.md) |
 | m8-mobile-cross-platform | M8.3(Vue2+Vuex)/M8.4(Vue3+Pinia+TS) 移动跨端页面开发、迁移与审查；第一步必须识别版本 | [技能定义](m8-mobile-cross-platform/SKILL.md) |
 | epoint-mobile-dev | 新点 EMP8 移动端/电子交易 App 需求开发助手：判断需求类型（H5/EJS/原生/菜单配置/MQTT/CA）并分步实现 | [技能定义](epoint-mobile-dev/SKILL.md) · [使用说明](epoint-mobile-dev/README.md) |
+| gemini-frontend-design | Google Gemini 官方前端界面设计与实现规范：视觉方向、首屏构图、字体配色纪律、反 AI 模板化避坑清单与交付前视觉审查 | [技能定义](gemini-frontend-design/SKILL.md) · [使用说明](gemini-frontend-design/README.md) |
 
 2026-11-23 新增 tender-template-structuring（来源：微信文件，原始包在该技能目录 原始材料/ 下备查；尚未安装到本机 Codex，需要时按下方步骤复制）。
 
 2026-11-24 新增 m8-mobile-cross-platform、epoint-mobile-dev（来源：D:\git\dfx待分析）。注意 epoint-mobile-dev 内的 `<DFX>`/`<M8DOC>` 资源占位符：资料已入库本仓库，`<DFX>` 对应 [移动开发/](../移动开发/index.md)，`<M8DOC>` 对应 [技术笔记/010-M8移动框架离线文档](../技术笔记/010-M8移动框架离线文档/index.md)，`<APKSRC>`（cs0822 反编译源码）仍在虚拟机 ~/workspace/cs0822-src。两个技能均未安装到本机 Codex。
+
+2026-11-30 新增 gemini-frontend-design（来源：https://github.com/google-gemini/demolab/tree/main/skills/gemini-frontend-design ，Apache-2.0，v1.0.0；已全局安装到本机 `~/.agents/skills/` 与 `~/.gemini/config/skills/`，附中文要点沉淀与多端安装说明）。
 
 ## 安装到本机Codex
 
