@@ -28,6 +28,7 @@
 - **业务前缀速查**：BJM 不见面开标 / BID 开标 / BZT 标证通 CA / BYT·Jy 登录设置 / ZTB·JJ·TB 招投标竞价投标。
 - **菜单配置链路**（源码核实）：EMP8 后台建应用→挂 Tab/门户/卡片→角色授权；登录拉 tablist/getportal→ApplicationBean{h5url,android,minih5}；菜单不出现先查角色授权与 tab_list 缓存。
 - **个性化核心原则**：App 数据和 PC 一致（对齐 SQL/筛选/按钮），PC 先完善再做移动端。
+- **广州实战补齐（2026-12 新增）**：补齐了公开 H5 直连全文检索（`/inteligentsearch`）的第四条链路、eCloud 容器 `ejs_m7_bidding_v3_66_8081` 与多仓拼装（`ejs.m8.gzggzy`→`pages/h5`、`ejs.m8.web`→`pages/web`）、EMP831 后台双 APP（广交易APP 公众版 / 广州建设工程 内部版）、老 M8.2 高版本 Node 打包防坑及 ES `unionCondition` 漏检排障 4 步法。
 
 ## 后续可跟进
 

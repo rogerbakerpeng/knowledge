@@ -56,7 +56,7 @@ svg text{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
   <p>包名 <code>com.epoint.workplatform.dzjy.ywtb</code>（电子交易 · 一网通办） · 基于新点 EMP8 移动框架 · 来自静态分析和 jadx 反编译结果</p>
 </header>
 <nav><div>
-  <a href="#overview">概览</a><a href="#relation">⭐先看：三者关系</a><a href="#deploy">⭐8.0+部署全景</a><a href="#modes">两种开发模式</a><a href="#empcfg">EMP8配置清单</a><a href="#modules">标准模块</a><a href="#gaps">查漏补缺</a><a href="#shell">App壳</a><a href="#menu">菜单配置</a><a href="#m8">H5开发(M8框架)</a><a href="#devflow">⭐开发步骤</a><a href="#arch">整体架构</a><a href="#bridge">JSBridge</a><a href="#ejsloop">⭐EJS全链路</a>
+  <a href="#overview">概览</a><a href="#relation">⭐先看：三者关系</a><a href="#deploy">⭐8.0+部署全景</a><a href="#modes">两种开发模式</a><a href="#empcfg">EMP8配置清单</a><a href="#modules">标准模块</a><a href="#gaps">查漏补缺</a><a href="#gz-practice">⭐广州实战补齐</a><a href="#shell">App壳</a><a href="#menu">菜单配置</a><a href="#m8">H5开发(M8框架)</a><a href="#devflow">⭐开发步骤</a><a href="#arch">整体架构</a><a href="#bridge">JSBridge</a><a href="#ejsloop">⭐EJS全链路</a>
   <a href="#plugin">插件 / 路由</a><a href="#flows">业务链路</a><a href="#guide">新人怎么做</a><a href="#files">文件索引</a>
 </div></nav>
 <main>
@@ -328,8 +328,9 @@ token 生成 / 校验：TokenUtils.createToken("emp8userext") / TokenUtils.valid
     <h3>仍然缺的（需要向团队要）</h3>
     <ul class="warn">
       <li><s>H5 调用自定义 EJS 模块的写法</s> → 已解决：<code>ejs.callApi({mudule,name,data})</code>（来自 ejsv4 源码）</li>
-      <li>标准版 H5 工程 <code>ejs.m7.bidding.v3</code> 和 EMP8 部署包的源码：在内网 git <code>192.168.0.200/dzjy/apps/byt/…</code></li>
+      <li><s>标准版 H5 工程 <code>ejs.m7.bidding.v3</code> 源码位置</s> → 已核实（见下方「广州实战补齐」）：生产跑在 eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code>，源码由多个独立 Git 仓库按子目录拼装（<code>ejs.m8.gzggzy</code> → <code>pages/h5/</code>，<code>ejs.m8.web</code> → <code>pages/web/</code> 等），位于内网 <code>192.168.0.200/dzjy/projects/2025020193/app/h5/code/gzjy/</code></li>
       <li><s>8.0 版移动端接口放在哪</s> → 已明确：<b>和 PC 一样，以 jar 包的形式放在 tpframe / tpbidder 的 lib 里</b>，个性化方式也和 PC 一样</li>
+      <li>EMP8 后台（<code>ywtb.gzggzy.cn/EMP831</code>）已确认存在「广交易APP（公众版）」与「广州建设工程（内部版）」两个应用，后续可继续补齐其内部参数、菜单/门户挂载、外部用户扩展与版本更新配置的实际截图与字段说明</li>
       <li>文档里的截图（docx 内嵌图片）这次没有提取</li>
     </ul>
   </div>
@@ -481,65 +482,97 @@ ejs.auth.getToken({ success(r) { /* r.access_token */ }, error(e) {} });
 </section>
 
 <section id="devflow">
-  <h2>⭐ 交易开发步骤图</h2>
+  <h2>⭐ 交易开发步骤图（新人照着做）</h2>
   <div class="card">
-    <svg class="diagram" viewBox="0 0 1000 300" role="img" aria-label="交易开发步骤">
+    <svg class="diagram" viewBox="0 0 1040 340" role="img" aria-label="交易开发步骤">
       <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
-      <g font-size="12.5" fill="var(--ink)">
-        <rect x="10" y="20" width="180" height="200" rx="10" fill="var(--panel)" stroke="var(--line)"/>
-        <text x="26" y="46" font-size="14.5" font-weight="700" fill="var(--muted)">第0步 需求分类</text>
-        <text x="26" y="72">纯页面 → H5</text>
-        <text x="26" y="94">缺原生能力 → EJS 接口</text>
-        <text x="26" y="116">必须原生 → Activity</text>
-        <text x="26" y="138">实时 → MQTT</text>
-        <text x="26" y="160">签章 → 手机盾</text>
-        <text x="26" y="196" fill="var(--muted)" font-size="12">90% 的需求是 H5</text>
+      <g font-size="12" fill="var(--ink)">
+        <!-- Step 0 -->
+        <rect x="8" y="16" width="182" height="222" rx="10" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="20" y="42" font-size="14" font-weight="700" fill="var(--muted)">第0步 定界 &amp; 分类</text>
+        <text x="20" y="68">查 Bug → 先 PC 对照 + F12</text>
+        <text x="20" y="90">纯页面/专区 → 写 H5</text>
+        <text x="20" y="112">待办审批 → FMUI（走分支A）</text>
+        <text x="20" y="134">缺原生能力 → EJS（走分支B）</text>
+        <text x="20" y="156">实时开标 → MQTT</text>
+        <text x="20" y="178">签章加密 → 手机盾</text>
+        <text x="20" y="218" fill="var(--muted)" font-size="11.5">先确认走哪仓，90% 是 H5</text>
 
-        <rect x="220" y="20" width="240" height="200" rx="10" fill="var(--l1)" stroke="var(--l1b)"/>
-        <text x="236" y="46" font-size="14.5" font-weight="700" fill="var(--l1b)">第1步 M8 写 H5</text>
-        <text x="236" y="72">pages/模块/ 写 router.js + .vue</text>
-        <text x="236" y="94">Util.ajax 调业务接口</text>
-        <text x="236" y="116">ejs.xxx 调原生能力</text>
-        <text x="236" y="138">npm run dev:h5 用 F12 调试</text>
-        <text x="236" y="160">npm run build → dist/build/h5</text>
-        <text x="236" y="196" fill="var(--muted)" font-size="12">交付人员部署后得到 H5 URL</text>
+        <!-- Step 1 -->
+        <rect x="212" y="16" width="246" height="222" rx="10" fill="var(--l1)" stroke="var(--l1b)"/>
+        <text x="224" y="42" font-size="14" font-weight="700" fill="var(--l1b)">第1步 写 H5 &amp; 打包</text>
+        <text x="224" y="68">找准仓：ejs.m8.gzggzy / web</text>
+        <text x="224" y="90">业务接口：frameztbv8（V7）</text>
+        <text x="224" y="112">公开公告：直连 inteligentsearch</text>
+        <text x="224" y="134">原生能力：ejs.xxx / callApi</text>
+        <text x="224" y="156">调试：npm run dev（M8.2）</text>
+        <text x="224" y="178">打包：npm run build</text>
+        <text x="224" y="200" fill="var(--l1b)" font-size="11.5">产物：h5/ 或 dist/（非 dist/build）</text>
+        <text x="224" y="220" fill="var(--muted)" font-size="11.5">Node17+ 加 legacy-provider</text>
 
-        <rect x="490" y="20" width="240" height="200" rx="10" fill="var(--l3)" stroke="var(--l3b)"/>
-        <text x="506" y="46" font-size="14.5" font-weight="700" fill="var(--l3b)">第2步 EMP8 后台配菜单</text>
-        <text x="506" y="72">新建应用，填 H5 地址</text>
-        <text x="506" y="94">挂到 Tab / 门户 / 卡片</text>
-        <text x="506" y="116">给角色授权</text>
-        <text x="506" y="138">业务参数放 params</text>
-        <text x="506" y="196" fill="var(--muted)" font-size="12">不用改 App、不用发版</text>
+        <!-- Step 2 -->
+        <rect x="480" y="16" width="186" height="222" rx="10" fill="var(--l5)" stroke="var(--l5b)"/>
+        <text x="492" y="42" font-size="14" font-weight="700" fill="var(--l5b)">第2步 发布静态包</text>
+        <text x="492" y="68">容器 ejs_m7_bidding_v3</text>
+        <text x="492" y="90">h5/* → pages/h5/</text>
+        <text x="492" y="112">dist/* → pages/web/</text>
+        <text x="492" y="134">index.html + static/ 同覆</text>
+        <text x="492" y="156" fill="#c0392b" font-weight="600">先备份，切勿套娃目录</text>
+        <text x="492" y="178" fill="#c0392b" font-weight="600">测环跳过 config.js</text>
+        <text x="492" y="218" fill="var(--muted)" font-size="11.5">改已有页发完直接去第4步</text>
 
-        <rect x="760" y="20" width="230" height="200" rx="10" fill="var(--l2)" stroke="var(--l2b)"/>
-        <text x="776" y="46" font-size="14.5" font-weight="700" fill="var(--l2b)">第3步 App 验证</text>
-        <text x="776" y="72">退出后重新登录</text>
-        <text x="776" y="94">（Tab 有缓存）</text>
-        <text x="776" y="116">点菜单 → EJS 打开 H5</text>
-        <text x="776" y="138">验证原生能力调用</text>
-        <text x="776" y="196" fill="var(--muted)" font-size="12">切换环境：ChangeEnvActivity</text>
+        <!-- Step 3 -->
+        <rect x="688" y="16" width="166" height="222" rx="10" fill="var(--l3)" stroke="var(--l3b)" stroke-dasharray="5 3"/>
+        <text x="700" y="42" font-size="14" font-weight="700" fill="var(--l3b)">第3步 EMP8（按需）</text>
+        <text x="700" y="68">仅新增顶级入口时做</text>
+        <text x="700" y="90">进 ywtb.../EMP831</text>
+        <text x="700" y="112">区分公众版 / 内部版</text>
+        <text x="700" y="134">建应用填 H5 地址</text>
+        <text x="700" y="156">挂 Tab / 门户 / 卡片</text>
+        <text x="700" y="178">给对应角色授权</text>
+        <text x="700" y="218" fill="var(--muted)" font-size="11.5">硬编码宫格无需此步</text>
+
+        <!-- Step 4 -->
+        <rect x="876" y="16" width="156" height="222" rx="10" fill="var(--l2)" stroke="var(--l2b)"/>
+        <text x="888" y="42" font-size="14" font-weight="700" fill="var(--l2b)">第4步 验证 &amp; 提交</text>
+        <text x="888" y="68">① PC Chrome 强刷</text>
+        <text x="888" y="90">　 F12 看 Network</text>
+        <text x="888" y="112">② 微信/App 清缓存</text>
+        <text x="888" y="134">　 改菜单需重登刷</text>
+        <text x="888" y="156">③ 验过提 Git 远端</text>
+        <text x="888" y="178">　 不提交 h5/dist</text>
+        <text x="888" y="218" fill="var(--muted)" font-size="11.5">双仓改动记得都 push</text>
       </g>
       <g stroke="var(--accent)" stroke-width="2" marker-end="url(#a4)">
-        <line x1="190" y1="120" x2="218" y2="120"/><line x1="460" y1="120" x2="488" y2="120"/><line x1="730" y1="120" x2="758" y2="120"/>
+        <line x1="190" y1="126" x2="210" y2="126"/>
+        <line x1="458" y1="126" x2="478" y2="126"/>
+        <line x1="666" y1="126" x2="686" y2="126"/>
+        <line x1="854" y1="126" x2="874" y2="126"/>
       </g>
-      <rect x="220" y="240" width="510" height="50" rx="10" fill="var(--l4)" stroke="var(--l4b)" stroke-dasharray="5 4"/>
-      <text x="236" y="262" font-size="13" font-weight="700" fill="var(--l4b)">分支（少数情况）：H5 需要壳里没有的原生能力</text>
-      <text x="236" y="281" font-size="12.5" fill="var(--ink)">→ 写 IBridgeImpl → AppApplication.l() 里注册 → 加入白名单 → <b>App 需要重新打包发版</b></text>
-      <line x1="340" y1="220" x2="340" y2="238" stroke="var(--l4b)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a4)"/>
+      <!-- Branch A & B -->
+      <rect x="8" y="264" width="496" height="64" rx="10" fill="var(--l2)" stroke="var(--l2b)" stroke-dasharray="5 4"/>
+      <text x="22" y="288" font-size="13" font-weight="700" fill="var(--l2b)">分支 A（待办审批页）：不写 M8 H5，走 FMUI + Action</text>
+      <text x="22" y="310" font-size="12" fill="var(--ink)">PC 页经转换工具转 FMUI → 复用 PC Action → 放进 tpframe/tpbidder → 工作流活动配移动端地址</text>
+
+      <rect x="524" y="264" width="508" height="64" rx="10" fill="var(--l4)" stroke="var(--l4b)" stroke-dasharray="5 4"/>
+      <text x="538" y="288" font-size="13" font-weight="700" fill="var(--l4b)">分支 B（少数情况）：H5 需要壳里没有的原生能力</text>
+      <text x="538" y="310" font-size="12" fill="var(--ink)">写 IBridgeImpl → AppApplication.l() 注册 → 加白名单 → <tspan font-weight="700">App 重新打包发版</tspan></text>
+
+      <line x1="99" y1="238" x2="99" y2="262" stroke="var(--l2b)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a4)"/>
+      <line x1="335" y1="238" x2="580" y2="262" stroke="var(--l4b)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a4)"/>
     </svg>
     <h3>完整步骤清单（新人照着做）</h3>
     <table>
-      <tr><th>#</th><th>做什么</th><th>具体操作</th><th>依据</th></tr>
-      <tr><td>前置</td><td>项目条件</td><td>PC 端功能先完善并测试通过；确认业务版本（≥7.1.40.3，或 8.0）和建设模式（落地 / 专区 / 三方）；部署好 EMP8、SSO 等应用并开通外网</td><td>对接及常见问题.pdf</td></tr>
-      <tr><td>0</td><td>准备环境（只需一次）</td><td>Node（M8.4 用 22.x，M8.3 用 16）+ nvm、pnpm，VSCode 以管理员身份安装并装 EPOINT TOOLS，连公司内网</td><td>m8mpdoc/0001-前期准备</td></tr>
-      <tr><td>1</td><td>拿框架、建模块</td><td>从 GitLab / SVN 拿 <code>ejs.m8.mobileframe</code> → <code>npm install</code> → 新建 <code>src/pages/&lt;模块&gt;/router.js</code> 和 <code>.vue</code>。<b>先确认是 M8.3 还是 M8.4</b></td><td>002-框架获取、004-开始开发</td></tr>
-      <tr><td>2</td><td>写页面、联调</td><td>在 <code>config.js</code> 里设置 <code>serverUrl</code> 和 <code>env='native_uni'</code>；用 <code>Util.ajax</code> 调接口；用 <code>ejs.*</code> 调原生能力；先用 mock，再 <code>npm run dev:h5</code> 联调</td><td>007-Config、003-典型案例、ejs4mpdoc</td></tr>
-      <tr><td>3</td><td>构建、部署</td><td><code>npm run build</code> → 把 <code>dist/build/h5</code> 交给交付人员上传服务器，得到 URL；如果做成新点小程序，用 <code>--moduleType=mp-epoint</code></td><td>010-构建、011-发布</td></tr>
-      <tr><td>4</td><td>EMP8 后台配菜单</td><td><b>应用中心 - 应用管理</b>：新建应用（类型 H5，地址填页面 URL，设置权限）→ <b>卡片管理 / 首页管理</b>：挂到首页卡片、Tab、门户 → 给角色授权；新接口如果走 <code>rest/frameztbv8/</code>，确认 EMP8 的转调配置</td><td>EMP应用相关配置说明；APK c/e/a/w/f.java</td></tr>
-      <tr><td>5</td><td>App 验证</td><td>重新登录 → 点菜单 → 检查页面、token、原生能力；用 <code>Config.isDebugPanel</code> 在手机上看日志</td><td>007-Config</td></tr>
-      <tr><td>分支</td><td>待办审批页</td><td>不写 H5：用转换工具把 PC 页面转成 FMUI → 复用 PC Action → 放进 tpframe / tpbidder → 在工作流活动的「应用程序配置」里选 APP 并填地址</td><td>审批页开发指南、对接 PDF 第 7 章</td></tr>
-      <tr><td>分支</td><td>缺原生能力</td><td>写 <code>IBridgeImpl</code> → 注册（<code>registerApi</code>，或 H5 端用 <code>ejs.config({jsApiList})</code> 动态注册）→ 白名单 → App 重新发版</td><td>APK：TBEJSApi、JSBridgeAuth</td></tr>
+      <tr><th>#</th><th>做什么</th><th>具体操作（含广州现网实操要点）</th><th>依据</th></tr>
+      <tr><td>前置</td><td>定界与确认</td><td><b>新需求</b>：PC 端先完善并通过测试，确认版本（8.0 合并到 PC）。<br><b>修数据 Bug</b>：先在 PC 官网搜同关键词对照 + PC Chrome F12 抓包看真实 URL（区分直连 <code>/inteligentsearch</code> 还是 <code>rest/frameztbv8</code>），别一上来盲改 Java</td><td>对接 PDF；广州实战</td></tr>
+      <tr><td>0</td><td>准备环境（只需一次）</td><td>安装 Node + nvm（M8.4 用 22，M8.3 用 16；<b>广州现网是老 M8.2</b>，若本机是 Node 17+/22/24，装包加 <code>--legacy-peer-deps</code>，构建前设 <code>NODE_OPTIONS=--openssl-legacy-provider</code>），连公司内网 GitLab</td><td>m8mpdoc；广州实战</td></tr>
+      <tr><td>1</td><td>拉对应仓库、定位页面</td><td><b>不要拉错仓</b>：一网通办前端按目录拆仓（<code>192.168.0.200/dzjy/projects/2025020193/app/h5/code/gzjy/</code>）——主体业务页与 3×5 宫格在 <code>ejs.m8.gzggzy</code>，首页 <code>#/homepage</code> 在 <code>ejs.m8.web</code>；后端 Java 接口另在 <code>app-product + app-project</code>。<br>新增页面：在 <code>src/pages/&lt;模块&gt;/</code> 写 <code>.vue</code> 并注册到同目录 <code>router.js</code>（新增「交易服务」专区卡片时需 <b><code>ejs.m8.gzggzy</code> 与 <code>ejs.m8.web</code> 双仓同步加</b>）</td><td>交接文档；广州实战</td></tr>
+      <tr><td>2</td><td>写页面、联调</td><td>· 业务接口用 <code>Util.ajax</code> 走 V7 规范；公开公告/项目信息直连 <code>Config.webServerUrl + rest/esinteligentsearch/getFullTextDataNew</code>（<code>isAutoProxy: false</code>，搜项目编号 <code>xmbh</code> 走 <code>wd + fields</code>，勿用 <code>unionCondition</code>）<br>· 调原生用 <code>ejs.*</code>；老 M8.2 启动命令是 <code>npm run dev</code>（M8.3/M8.4 是 <code>npm run dev:h5</code>）</td><td>007-Config；广州实战</td></tr>
+      <tr><td>3</td><td>构建、发布到容器</td><td>· 执行 <code>npm run build</code>（若遇 <code>lodash.template</code> 报 <code>assignWith is not defined</code>，先 <code>npm install --no-save --legacy-peer-deps lodash.template@4.4.0</code>）<br>· <b>找对产物目录</b>：<code>ejs.m8.gzggzy</code> 产物在 <b><code>h5/</code></b> → 覆盖到 eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code> 的 <code>pages/h5/</code>；<code>ejs.m8.web</code> 产物在 <b><code>dist/</code></b> → 覆盖到 <code>pages/web/</code>（M8.3/M8.4 在 <code>dist/build/h5</code>）<br>· <b>红线</b>：先备份；<code>index.html</code> 与 <code>static/</code> 一起覆盖；传目录<b>里面的文件</b>别套娃；发测试环境跳过 <code>config.js</code>（源码 <code>isFormal</code> 写死为 <code>true</code>）</td><td>eCloud 实操；广州实战</td></tr>
+      <tr><td>4</td><td>EMP8 后台配菜单（按需）</td><td><b>仅新增顶级入口/新应用/新卡片时需要</b>（改已有页或前端硬编码宫格可跳过）：登录 <code>ywtb.gzggzy.cn/EMP831</code> →「移动APP管理」区分<b>广交易APP（公众版）</b>与<b>广州建设工程（内部版）</b>→ 应用管理填 H5 地址 → 挂到 Tab/门户/卡片 → 角色授权</td><td>EMP831 后台；APK</td></tr>
+      <tr><td>5</td><td>验证 &amp; 提交 Git</td><td>① 先在 PC Chrome 手机仿真模式强刷验证 + F12 核对请求参数与返回；② 微信/App 内清缓存验证（改了 EMP8 菜单需退出重登刷新 <code>tab_list</code> 缓存）；③ 验证通过后<b>仅提交源码到对应 Git 仓库</b>（勿提交 <code>h5/</code>、<code>dist/</code>），涉及双仓修改的记得两仓都 push</td><td>广州实战</td></tr>
+      <tr><td>分支 A</td><td>待办审批页</td><td>不写 M8 H5：用转换工具把 PC 页面转成 FMUI → 复用 PC Action → 放进 <code>tpframe / tpbidder</code> → 在工作流活动的「应用程序配置」里选 APP 并填地址</td><td>审批页指南；对接 PDF</td></tr>
+      <tr><td>分支 B</td><td>缺原生能力</td><td>写 <code>IBridgeImpl</code> → 注册（<code>registerApi</code>，或 H5 端用 <code>ejs.config({jsApiList})</code> 动态注册）→ 白名单 → App 重新打包发版</td><td>APK：TBEJSApi</td></tr>
     </table>
   </div>
 </section>
@@ -769,6 +802,78 @@ H5 → bjmejsapi.playWithURL / showPlayer / joinFspMeeting(好视通)</code></pr
   </div>
 </section>
 
+<section id="gz-practice">
+  <h2>⭐ 广州一网通办实战补齐（多仓库、直连检索链路、构建发布与排障）</h2>
+  <div class="card">
+    <p style="margin-top:0">以下内容来自 <code>ywtb.gzggzy.cn</code> 真实 Bug 排障与需求迭代（2026-12），专门补齐上文「通用产品文档」与「广州现网实操」之间的 5 处关键落差。</p>
+
+    <h3>1. 第四条数据链路：公开门户类 H5 直连全文检索，不走 EMP8 与移动 Java 后端</h3>
+    <p class="note" style="margin-top:0">上文 8.0 部署图只画了 <code>H5 → rest/frameztbv8 → EMP8 → 业务后台</code>。但在广州现网，建设工程/政府采购/场景服务等公开信息页<b>不经过 EMP8，也不走本地 Java 仓库里的 <code>DealInfoController / DealInfoWebService</code></b>，而是由 H5 前端通过 <code>Config.webServerUrl</code> 直连独立服务（<code>isAutoProxy: false</code>）：</p>
+    <svg class="diagram" viewBox="0 0 1000 220" role="img" aria-label="H5直连全文检索与四步排障定界">
+      <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+      <g font-size="12.5" fill="var(--ink)">
+        <rect x="10" y="14" width="230" height="82" rx="8" fill="var(--l1)" stroke="var(--l1b)"/>
+        <text x="24" y="38" font-weight="700" fill="var(--l1b)">H5 公开信息页（直连）</text>
+        <text x="24" y="60">ejs.m8.gzggzy（list_jsgc 等）</text>
+        <text x="24" y="80" fill="var(--muted)">ejs.m8.web（#/homepage）</text>
+
+        <rect x="290" y="14" width="330" height="82" rx="8" fill="var(--l2)" stroke="var(--l2b)"/>
+        <text x="304" y="38" font-weight="700" fill="var(--l2b)">独立全文检索 / 门户详情服务</text>
+        <text x="304" y="60" font-family="monospace" font-size="11.5">/inteligentsearch/.../getFullTextDataNew</text>
+        <text x="304" y="80" font-family="monospace" font-size="11.5">/EpointWebBuilder/.../getInfoDetail</text>
+
+        <rect x="670" y="14" width="320" height="82" rx="8" fill="var(--l5)" stroke="var(--l5b)"/>
+        <text x="684" y="38" font-weight="700" fill="var(--l5b)">Elasticsearch 索引（与 PC 官网共用）</text>
+        <text x="684" y="60">cnum=002（交易服务）/ 001（全站）</text>
+        <text x="684" y="80" fill="var(--muted)">栏目号如 002001001、002019001</text>
+
+        <line x1="240" y1="55" x2="288" y2="55" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#a6)"/>
+        <line x1="620" y1="55" x2="668" y2="55" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#a6)"/>
+
+        <rect x="10" y="118" width="980" height="90" rx="8" fill="var(--l3)" stroke="var(--l3b)" stroke-dasharray="5 3"/>
+        <text x="26" y="142" font-weight="700" fill="var(--l3b)">移动端「查不到项目 / 少数据」标准 4 步定界法（新人排障首选）</text>
+        <text x="26" y="166">① <b>PC 官网对照</b>：同关键词在 PC 也查不到 → 转查业务推送/CMS/ES 索引；PC 有、移动没有 → 查移动端</text>
+        <text x="26" y="188">② <b>F12 抓包定链路</b>：看真实 URL（直连检索 vs frameztbv8） → ③ <b>逐字段 Diff 请求体</b>（categorynum/wd/fields/unionCondition/time） → ④ <b>改搜标题/招标单位反证</b>库里是否真缺数据</text>
+      </g>
+    </svg>
+
+    <h3>2. 广州现网载体与多仓库映射（生产容器 + EMP831 双 APP）</h3>
+    <p class="note" style="margin-top:0">⚠ 广州现网 H5 是 <b>M8.2（<code>ejs.m8.mobileframe@8.2.21</code>：Vue 2.6 + Vant 2 + Webpack 4 + vue-router）</b>，不是上文 <a href="#m8" style="color:var(--accent)">H5开发(M8框架)</a> 里的 M8.3/M8.4（uni-app）。且<b>同一个 eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code></b> 下的不同子目录，由多个独立 Git 仓库分别打包拼装而成：</p>
+    <table>
+      <tr><th>归属载体 / 仓库</th><th>本地构建产物</th><th>部署位置 / 作用</th><th>说明与注意</th></tr>
+      <tr><td><code>ejs.m8.gzggzy</code></td><td><code>h5/</code></td><td>eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code> → <code>pages/h5/</code></td><td>各专区列表详情（<code>list_jsgc</code>、<code>list_cjfw</code> 等）及 3×5 全量宫格（<code>#/dealservice/jygg</code>）</td></tr>
+      <tr><td><code>ejs.m8.web</code></td><td><code>dist/</code></td><td>eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code> → <code>pages/web/</code></td><td>移动门户首页（<code>#/homepage</code>）及「交易服务」3 列轮播</td></tr>
+      <tr><td><code>ejs.m8.hompage</code> / <code>withoutmeeting</code> / <code>m8.qywx.homepage</code></td><td>各仓独立构建</td><td>APP 首页 / 不见面开标 / 企微页面</td><td>均位于内网 <code>192.168.0.200/dzjy/projects/2025020193/app/h5/code/gzjy/</code></td></tr>
+      <tr><td>Java 聚合仓（<code>app-product</code> + <code>app-project</code>）</td><td>Maven jar</td><td>合并至 PC 业务服务（<code>ywtb</code>/<code>szhjy</code>/<code>sjjy</code> 三条线）</td><td>不含 H5 源码；历史 <code>DealInfoController</code> 未被现网 <code>list_jsgc</code> 调用</td></tr>
+      <tr><td>EMP8 后台（<code>ywtb.gzggzy.cn/EMP831</code>）</td><td>在线配置</td><td>「移动APP管理」下挂 2 个应用：<b>广交易APP（公众版）</b>、<b>广州建设工程（内部版）</b></td><td>共用 <code>clientId: 41e39bbc-…</code>（对应 H5 <code>config.js</code> 的 <code>h5Env.clientId</code>）；切勿在文档明文暴露 <code>clientsecret</code></td></tr>
+    </table>
+    <p class="note">⚠ <b>双入口硬编码提醒</b>：并非所有菜单都在 EMP8 后台配。「交易服务」专区宫格在 <code>ejs.m8.web</code>（<code>homepage/index.vue</code> 的 <code>serverlist</code>）和 <code>ejs.m8.gzggzy</code>（<code>ZqfwComponent.vue</code> 的 <code>listData</code>）<b>各硬编码了一份</b>（图标为 208×212 含文字 PNG）。新增专区（如「场景服务」）必须<b>两仓同步更新 + 新增对应 <code>/list/list_xxx</code> 页面</b>。</p>
+
+    <div class="grid" style="margin-top:12px">
+      <div>
+        <h3>3. 为什么静态 H5 要打包 &amp; M8.2 构建发布防坑</h3>
+        <ul class="warn">
+          <li><b>为什么要打包</b>：源码是 <code>.vue</code> + SCSS + <code>px→vw</code> 适配 + Vant 依赖 + Babel 降级，浏览器不能直接运行；构建会产出带内容 Hash 的静态文件防缓存，上线时 <b><code>index.html</code> 与 <code>static/</code> 必须一起覆盖</b>，不能只换单个 JS。</li>
+          <li><b>高版本 Node（Node 17+/22/24）构建老 Webpack 4</b>：
+            <br>① 装依赖加 <code>--legacy-peer-deps</code>；
+            <br>② 若报 <code>lodash.template</code> 的 <code>assignWith is not defined</code>，执行 <code>npm install --no-save --legacy-peer-deps lodash.template@4.4.0</code>；
+            <br>③ 构建前设 <code>NODE_OPTIONS=--openssl-legacy-provider</code>。</li>
+          <li><b>覆盖目录别套娃</b>：上传的是 <code>h5/</code> 和 <code>dist/</code> <b>里面的文件</b>到服务器 <code>pages/h5/</code> 和 <code>pages/web/</code>，避免变成 <code>pages/h5/h5/</code>。</li>
+          <li><b><code>config.js</code> 环境红线</b>：两仓源码 <code>isFormal</code> 目前写死为 <code>true</code>（生产）；发测试环境（<code>ejs.m7.bidding.v3_cs</code>）时<b>跳过 <code>config.js</code></b> 或改回 <code>false</code>。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>4. 真实 H5 检索与状态 Bug 复盘（必记）</h3>
+        <ul class="warn">
+          <li><b>ES 全文检索 <code>unionCondition</code> 漏查项目编号（<code>xmbh</code>）</b>：调 <code>getFullTextDataNew</code> 时，把关键词放进 <code>unionCondition</code> 对 <code>xmbh</code> 做 <code>isLike:true, likeType:0</code> 在 ES 中实际不生效（只会靠 <code>title2</code> 碰运气命中标题自带编号的旧数据）。<b>正确写法</b>：对齐门户 <code>fulltext_searching.js</code>，走 <b><code>wd</code> + 分号分隔 <code>fields</code>（如 <code>title;xmbh;jsgcjdbmmc;projectjiaoyitype</code>）+ <code>unionCondition: null</code></b>。</li>
+          <li><b>多 Tab 列表切 Tab 残留关键词</b>：<code>onClickTab</code> 切换栏目时若只重置 <code>condition</code> / <code>time</code> 而漏清 <code>keyword</code> / <code>realKeyword</code> / <code>unionCondition</code> / <code>fields</code>，跨 Tab 搜索时新旧条件 AND 叠加会导致无结果；同时 <code>&lt;van-search&gt;</code> 要补 <code>@clear="onSearch"</code>。</li>
+          <li><b>同站排查技巧</b>：90% 的 H5 列表/搜索 Bug <b>无需连手机 adb</b>，直接把线上 H5 地址放进 PC Chrome 手机仿真模式（F12 → Network）抓包并与 PC 官网对照即可分钟级定位。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="guide">
   <h2>新人做交易 APP 开发：怎么上手</h2>
   <div class="card">
@@ -818,13 +923,15 @@ H5 → bjmejsapi.playWithURL / showPlayer / joinFspMeeting(好视通)</code></pr
         <li>iframe 调用要带 <code>callbackFunc</code> / <code>callbackIframeUUid</code></li>
         <li>MQTT Service 的 start / stop 要配对，否则会重复订阅、耗电</li>
         <li>provider 的 method 名改了，编译期不会报错，要全局搜索调用方</li>
-        <li><code>platform_url</code> 现在是测试环境，<b>发版前要确认</b></li>
+        <li><code>platform_url</code> 现在是测试环境，<b>发版前要确认</b>；H5 仓库 <code>src/shared/config.js</code> 的 <code>isFormal</code> 写死为 <code>true</code>，发测试环境要跳过 <code>config.js</code></li>
+        <li>调全文检索 <code>getFullTextDataNew</code> 搜项目编号 <code>xmbh</code>，<b>不要用 <code>unionCondition(likeType:0)</code></b>，改走 <code>wd</code> + <code>fields</code>；多 Tab 切页记得清空 <code>realKeyword</code> / <code>unionCondition</code></li>
       </ul>
     </div>
     <div class="card">
       <h3 style="margin-top:0">调试方法</h3>
       <ul class="warn">
-        <li>H5：Chrome <code>chrome://inspect</code>（debug 包需开启 WebView 调试）</li>
+        <li><b>H5 日常抓包（首选，免连手机）</b>：PC Chrome 打开线上 H5 URL + F12 手机仿真模式看 Network，直接对比 PC 官网参数</li>
+        <li>WebView 真机：Chrome <code>chrome://inspect</code>（debug 包需开启 WebView 调试）或开 <code>Config.isDebugPanel</code></li>
         <li>日志：<code>adb logcat</code>，过滤 <code>epoint</code> / <code>[epoint-mqtt]</code></li>
         <li>切换环境：<code>ChangeEnvActivity</code></li>
         <li>卡片 / 小程序：<code>Epth5CardDebugActivity</code></li>
