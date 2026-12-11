@@ -7,6 +7,11 @@ node scripts/epoint-start.cjs inspect-log --file "<当前日志.txt>"
 
 输出成功候选、授权结果、缺类/方法、Redis、条件性告警和需复核的数据库升级错误。不会因找到 Started 一行就宣称启动成功。
 
+## 读取 IDEA 落盘的运行期控制台日志（只读，PowerShell）
+    .\scripts\read-app-log.ps1 -Path '<war>\target\idea-console.log' -Errors -Minutes 10
+
+不传 -Path 时在当前目录两级内找 */target/idea-console.log；-Pattern '<正则>' -Context 30 按关键字带堆栈；默认 GBK 编码，乱码改 -Encoding UTF-8。前提与规则见[运行期控制台日志](runtime-console-log.md)。
+
 ## Redis 预检（只读连接）
 node scripts/epoint-start.cjs redis-check --file "<war>/src/main/resources/epointframe.properties"
 
@@ -36,4 +41,5 @@ PowerShell 示例（内部类用单引号）：
 - 只创建目标工程内 .idea 文件；已存在的 misc.xml不覆盖、同名运行配置不覆盖；不更改全局 SDK表。
 - jdk-name 是调用前已确认的 SDK 名称。工具不能证明 SDK已登记或 IDE已导入，结果明确标记 NOT_VERIFIED。
 - 存在根 POM 时导入根；无根 POM时导入目标 WAR，按真实依赖把其他本地模块也加入导入。随后用 IDEA 打开并 Reload Maven，检查工程与配置生效。
+- 生成的运行配置自带 `<output_file path="<WAR>/target/idea-console.log" is_save="true"/>`（Save console output to file），启动后 Agent 可用 read-app-log.ps1 读取控制台日志。
 - 不执行启动、不编译、不改业务 POM、不注册全局 JDK。实际编译、注册SDK、导入、启动由技能流程使用现有IDEA/终端工具完成；不要把辅助命令成功当作应用已经启动。

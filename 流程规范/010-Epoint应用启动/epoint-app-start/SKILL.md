@@ -32,6 +32,7 @@ description: 启动和排查 Epoint 新点传统 Java/Maven Web 应用，采用 
 - 不生成几百个 systemPath 依赖、不用 target/local-libs 替代正常 Maven 解析、不继续用遗留的 pom-verify.xml。用户明确要求且确有必要的临时 POM 要记录用途及 clean 后果，不能成为默认运行配置。
 - **热部署完整性必检**：先列出本工程实际待改的业务/公共/登录等本地模块，核对源码与target的rebel.xml及运行实例日志，不能只监控WAR。把映射固化到生成器配置或启动脚本，并重复生成确认不丢失；不要只补手工XML。跨项目的配置、前台挂载和验证方法见[热部署完整性](references/hot-deployment.md)。
 - Java修改后编译所属模块并验证同PID热替换；不能因代码在JAR模块就一律要求重启。前台按实际模式处理：源码挂载可直接刷新，target映射需编译/同步；分别实测JS/CSS/HTML，排除缓存、404和登录重定向。不支持的变更仍按仓库JRebel边界判断。
+- **IDEA 启动的实例要让 Agent 能看日志**：运行配置开启「Save console output to file」（`<output_file path=".../target/idea-console.log" is_save="true"/>`），用 scripts/read-app-log.ps1 共享读取异常栈；接口失败先读它，不为看日志另起实例。详见[运行期控制台日志](references/runtime-console-log.md)。新项目要整套核对 IDEA 运行配置、JRebel 映射与 Agent 协作约定时，用姊妹技能 epoint-idea-agent-env（../epoint-idea-agent-env/SKILL.md）。
 - 日志保存到不会被 clean 删除的位置，不覆盖用户原始日志。**依赖已齐全的同类应用，启动先预留 10–20 分钟**；参考案例从首条 JRebel 日志到端口监听、授权通过约 14 分钟。全新工程另计依赖下载、编译和 IDEA 导入耗时，不能承诺 20 分钟内完成；后续重启也先沿用此预算，积累本机数据后再调整。
 - 启动前告知时间预期，并分别记录准备耗时、JVM 启动时间、容器监听时间及登录验证完成时间。Started FrameEsfApplication 不是最终就绪。15 分钟仍有初始化进展可继续等；20 分钟仍不可用应检查日志、线程及外部依赖，不盲目重启。明确阻断异常立即排查，完整时间线与等待策略见[启动耗时预期](references/startup-log-guide.md#启动耗时预期与等待策略)。
 

@@ -153,7 +153,8 @@ async function prepareIdea(o){
   port=await freePort(port);
   const mode=o['agent-mode']||'plugin';
   if(!['plugin','standalone'].includes(mode))throw Error('Use --agent-mode plugin|standalone');
-  const vm=['-Dfile.encoding=UTF-8','-Dmaven.tomcat.port='+port];
+  // JRebel 日志写到 WAR 的 target，Agent 用来确认类是否重载（Reloading class）
+  const vm=['-Dfile.encoding=UTF-8','-Dmaven.tomcat.port='+port,'-Drebel.log.file='+path.join(module,'target','jrebel.log').replaceAll('\\','/')];
   if(mode==='standalone')vm.push('-agentpath:'+await file(path.resolve(need(o,'jrebel-dll'))));
   const quote=s=>/\s/.test(s)?'"'+s+'"':s;
   const name=path.basename(module)+'-jrebel-local-'+port;
@@ -172,7 +173,10 @@ async function prepareIdea(o){
     '"/><option name="skipTests" value="true"/><option name="vmOptions" value="'+xml(vm.map(quote).join(' '))+
     '"/></MavenRunnerSettings></option><option name="myRunnerParameters"><MavenRunnerParameters><option name="goals"><list><option value="tomcat7:run"/>'+
     '</list></option><option name="pomFileName" value="pom.xml"/><option name="workingDirPath" value="'+xml(module)+
-    '"/><option name="resolveToWorkspace" value="true"/></MavenRunnerParameters></option></MavenSettings><method v="2"/></configuration></component>\n';
+    '"/><option name="resolveToWorkspace" value="true"/></MavenRunnerParameters></option></MavenSettings>'+
+    // 控制台落盘：Agent 看不到 IDEA 控制台，开启 Save console output to file 后可读该文件排障（每次启动重写）
+    '<output_file path="'+xml(path.join(module,'target','idea-console.log').replaceAll('\\','/'))+'" is_save="true"/>'+
+    '<method v="2"/></configuration></component>\n';
   await fs.mkdir(path.dirname(config),{recursive:true});
   if(!hasMisc)await fs.writeFile(misc,miscXml,{flag:'wx'});
   await fs.writeFile(config,rc,{flag:'wx'});
