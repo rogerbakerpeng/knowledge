@@ -106,10 +106,29 @@ src/
 - **范围**：每次从 App 菜单重新进入都是新的 WebView，vuex 会重新初始化，因此仍是默认的「今日开标」。滚动位置不恢复，如需恢复要改成 keepAlive（方案 B，改动面更大）。
 - **验收**：历史开标 → 进入项目 → 返回，列表保留原查询结果，筛选面板停在「历史开标」。
 
-### 3.2 待改风险
+### 3.2 进入项目默认显示「流程回溯」与悬浮图标左置（2026-12-14）
 
-- 详情页返回依赖 `commonmqtt.stopMQ(..., 'gohome')`，而它只在 `client` 存在时才执行 `router.go(-1)`。如果 MQ 或 socket 没连上，**返回按钮会点了没反应**。
-- 页面启动链（见 1.2）没有失败分支，任何一个 EJS 回调失败都会白屏、没有提示。建议加上 error 回调和提示。
+- **默认入口**：进入标段后 `detail/index.vue` 的 `dealInitData()` 仍初始化当前活跃阶段到 Vuex（保障聊天、异议、询标、心跳上下文），但默认路由改为子页 `/detail/index/process_traceability/process_index`（标题「开标流程」），不再直接跳入具体阶段页。
+- **异常状态不阻断回看**：已结束（`1`）、暂停（`9`）、终止开标（`-1`）在流程回溯页顶部以状态提示条展示，不再弹出不可关闭的 `bidPopShow` 遮罩；点击任意已完成/进行中步骤可自由查看，按返回键回到流程回溯页，再按返回退回首页列表。
+- **MQ 推送与返回栈**：收到 `DriveToNextFlowStep` / `RestorePreviousFlowStep` 仍自动跳转新阶段（从流程页跳入用 `push`，阶段间切换用 `replace`），保持 `currentPage` 固定为流程回溯页。
+- **悬浮图标默认左侧**：`all_icondrag.vue` 中操作菜单（四宫格，在上）和消息气泡（在下）默认传 `:left="10"`，气泡默认 `placement='right-end'`，并按拖拽后的 `currentLeft` 动态切换弹出方向。
+- **顺带修复**：
+  - `commonmqtt.js` 的 `stopMQ` 在 `client` 为空时兜底执行 `router.go(-1)`，消除断连/历史项目点返回无响应问题；
+  - `all_processback.vue` 补齐 `normalizeDetailPageUrl()` 路由纠偏及时间戳幂等格式化。
+
+### 3.3 Webpack 4 + Babel 混用 `module.exports` 导致整页白屏（2026-12-14 踩坑复盘）
+
+- **现象**：构建退出码为 0、`chunk-vendors` 依赖版本指纹全部正确、所有静态资源均返回 200，但手机/MuMu 打开页面仍整页白屏（标题为空、仅见 vConsole 按钮）。
+- **报错**：`TypeError: Cannot assign to read only property 'exports' of object '#<Object>'`（发生在 `page-route.js` 模块初始化阶段，导致入口脚本崩溃、Vue 未挂载）。
+- **根因**：`src/` 下业务文件写成 CommonJS `module.exports`，当文件里使用了 `.find()`、`Object.assign()` 等需要 polyfill 的 API 时，`@vue/babel-preset-app`（`useBuiltIns: 'usage'`）会自动往该文件顶部注入 ES `import "core-js/modules/..."`；Webpack 4 检测到 ES `import` 后会将模块标记为严格 ES Module 并冻结 `module.exports`，运行时赋值即抛出上述异常。编译日志里同时会出现 `"export 'default' ... was not found"` 告警。
+- **铁律**：
+  1. `src/pages/`、`src/components/`、`src/assets/`、`src/utils/`、`src/router/`、`src/store/` 下**严禁使用 `module.exports`**，一律使用纯 ES Module（`export` / `export default`）；
+  2. Node 单元测试如需引入 `src/` 模块，使用动态 `import()` 即可，不要为了兼容 `require()` 在 `src/` 里写 `module.exports`；
+  3. 编译日志中凡出现 `"export 'default' ... was not found"` 告警，一律视为阻断性错误，禁止直接发包。
+
+### 3.4 待改风险
+
+- 页面启动链（见 1.2）没有失败分支，任何一个 EJS 回调失败都会白屏、没有提示。建议后续补上 error 回调和提示。
 
 ---
 
@@ -133,12 +152,26 @@ src/
 
 ### 4.2 构建环境
 
-- **Node 14**。`node-sass@4` 不支持 Node 16 及以上，装不上；也可以把 `node-sass` 换成 dart-sass（`sass`），scss 同样能编译。
-- 在 Linux 虚拟机里：Node 14 在 `~/devtools/node14`，**必须在本地盘构建**（例如 `~/localbuild/ejs.m8.withoutmeeting`）。共享盘 `/mnt/hgfs` 不支持软链接，`npm install` 会报 `ENOTSUP`，而 `~/workspace` 实际也指向共享盘。
-- 命令：`npm install` → `npm run build`，产物在 `dist/`（`publicPath: './'`）。
-- 构建时 eslint 会报一批其他页面的旧问题（allbid、askbid、quote 等），属于 lintOnSave 警告，不影响产物。
+- **标准环境（Node 14）**：`node-sass@4` 不支持 Node 16 及以上；在 Linux 虚拟机里 Node 14 位于 `~/devtools/node14`，**必须在本地盘构建**（例如 `~/localbuild/ejs.m8.withoutmeeting`），共享盘 `/mnt/hgfs` 不支持软链接会导致 `ENOTSUP`。
+- **Windows 高版本 Node（实测 Node 24 可用）临时构建方案**：
+  1. 将工程复制到独立临时目录（**不改动仓库 `package.json`**，严格保留 4.1 锁定的 4 个运行时依赖版本）；
+  2. 仅在临时目录的 `package.json` 中把 `node-sass` 替换为 `sass: "1.35.1"`（与 `ejs.m8.gzggzy` 同款 dart-sass）；
+  3. 执行 `npm install --legacy-peer-deps`；若拉到有缺陷的 `lodash.template@4.18.0`（构建时报错 `ReferenceError: assignWith is not defined`），替换为 `4.4.0`（可从 `ejs.m8.gzggzy/node_modules/lodash.template` 拷贝）；
+  4. 执行 `$env:NODE_OPTIONS='--openssl-legacy-provider'; .\node_modules\.bin\vue-cli-service.cmd build`；
+  5. **二次构建前务必清空临时目录的 `node_modules/.cache`**（`hard-source-webpack-plugin` 在高版本 Node 下读缓存可能卡死）。
+- 构建时 eslint 会报一批其他旧页面的 lintOnSave 警告（allbid、askbid、quote 等），不影响产物，但**不得忽略 `"export 'default' ... was not found"` 等模块导出告警**。
 
-### 4.3 产物与部署
+### 4.3 产物、发版前 3 道门禁与部署
+
+**发版前必须通过 3 道门禁（缺一不可，杜绝白屏上线）：**
+
+1. **自动化静态门禁**：运行 `node tests/verify-dist.js`，自动校验：
+   - `src/` 业务目录无 `module.exports` 混用；
+   - `chunk-vendors.*.js` 命中 `2.6.12` / `3.4.9` / `3.6.0` / `4.0.2` 且不含 `4.2.` / `version="4.`；
+   - `dist/index.html` 引用的所有本地脚本/样式（含 `lib/hall-download.js`）及根目录 `*.worker.js` 均存在；
+   - 主包与 vendor 语法合法，且无 Harmony 严格模式写入只读 `exports` 的白屏隐患。
+2. **编译日志复核**：确认本次改动文件无 Webpack `"export 'default' ... was not found"` 导出告警。
+3. **浏览器端到端实测**：发 zip 前必须用 Chrome 手机视口 / Playwright 拦截 `pages/withoutmeeting/*` 指向本地新 `dist/`，实际登录测试环境走完「开标大厅首页 → 历史开标 → 进入标段 → 操作悬浮菜单与阶段跳转/返回」，确认 **`withoutmeeting` 零 `pageerror`** 且渲染正常，再打 `handover/` 发布包（包内排除 `config.js`）。
 
 ```
 dist/
@@ -159,10 +192,12 @@ dist/
 
 ### 4.4 白屏排查顺序
 
-1. 打开 vConsole 的 Console，看有没有报错，以及 `用户数据：：：` 这条日志有没有打印（它打印出来说明 `getUserInfo` 成功了）。
-2. 打开 vConsole 的 Network，看 `index.html` 引用的 `static/js/*.js` 是否返回 200，排除漏传文件的可能。
-3. 核对 `chunk-vendors.*.js` 里的依赖版本是否和 4.1 一致。
-4. 检查 URL 里有没有 `roleName`，以及 EMP8 里 `bidopening-*` 这些平台参数有没有配置。
+1. **优先用手机视口 Chrome / Playwright 抓首屏 `pageerror`**（比手机上点 vConsole 更快）：
+   - 若报 `Cannot assign to read only property 'exports'` → 检查是否把 `module.exports` 混进了 `src/` 业务模块（见 3.3）。
+2. 打开 vConsole 的 Console，看有没有报错，以及 `用户数据：：：` 这条日志有没有打印（它打印出来说明 `getUserInfo` 成功了）。
+3. 打开 vConsole 的 Network，看 `index.html` 引用的 `static/js/*.js` 是否返回 200，排除漏传文件的可能。
+4. 核对 `chunk-vendors.*.js` 里的依赖版本是否和 4.1 一致（直接跑 `node tests/verify-dist.js`）。
+5. 检查 URL 里有没有 `roleName`，以及 EMP8 里 `bidopening-*` 这些平台参数有没有配置。
 
 ---
 
