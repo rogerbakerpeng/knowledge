@@ -1,0 +1,8 @@
+{
+  "root": "../..",
+  "roots": ["."],
+  "out": "_docs/index",
+  "menu_csv": [],
+  "module_strip": [],
+  "pkg_skip": []
+}

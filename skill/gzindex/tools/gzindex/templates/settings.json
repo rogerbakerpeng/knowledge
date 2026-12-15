@@ -1,0 +1,8 @@
+{
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "timeout": 120,
+        "command": "cd \"$CLAUDE_PROJECT_DIR\" && for p in python python3 'py -3'; do if $p --version >/dev/null 2>&1; then exec $p tools/gzindex/gzindex.py build --auto; fi; done; echo '[gzindex-hook] 未找到 python/python3/py，跳过索引自动刷新，请手动执行 gzindex.py card --pending'" } ] }
+    ]
+  }
+}

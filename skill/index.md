@@ -8,6 +8,9 @@
 | m8-mobile-cross-platform | M8.3(Vue2+Vuex)/M8.4(Vue3+Pinia+TS) 移动跨端页面开发、迁移与审查；第一步必须识别版本 | [技能定义](m8-mobile-cross-platform/SKILL.md) |
 | epoint-mobile-dev | 新点 EMP8 移动端/电子交易 App 需求开发助手：判断需求类型（H5/EJS/原生/菜单配置/MQTT/CA）并分步实现 | [技能定义](epoint-mobile-dev/SKILL.md) · [使用说明](epoint-mobile-dev/README.md) |
 | gemini-frontend-design | Google Gemini 官方前端界面设计与实现规范：视觉方向、首屏构图、字体配色纪律、反 AI 模板化避坑清单与交付前视觉审查 | [技能定义](gemini-frontend-design/SKILL.md) · [使用说明](gemini-frontend-design/README.md) |
+| gzindex | 新点 F9 项目源码快速定位索引（纯 Python 工具包）：菜单→页面→Action→Service→表的调用链 `trace`、报错文案 `q`、业务功能卡；附 Claude Code hook、`gz-locate` skill、AGENTS.md 规则模板与移植步骤 | [条目说明](gzindex/index.md) · [命令说明](gzindex/tools/gzindex/README.md) · [移植步骤](gzindex/tools/gzindex/PORTING.md) |
+
+2026-12-15 新增 gzindex（来源：`D:\git\dzjy-guangzhou\tools\gzindex` 与 `tools\cfr`）。这是一个工具包，不是直接放进技能目录的 skill：按 [移植步骤](gzindex/tools/gzindex/PORTING.md) 把 `tools/gzindex/` 拷到目标项目，其中的 `gz-locate` skill 从 `templates/SKILL.md` 生成。
 
 2026-11-23 新增 tender-template-structuring（来源：微信文件，原始包在该技能目录 原始材料/ 下备查；尚未安装到本机 Codex，需要时按下方步骤复制）。
 

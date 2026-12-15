@@ -1,0 +1,161 @@
+﻿gzindex 移植到新项目 —— Windows 执行步骤
+================================================================
+说明：
+  - 以下命令在 PowerShell 中执行（开始菜单搜索 PowerShell）。
+  - 只需改第 0 步里的两个路径，后面的命令可以整段复制粘贴。
+  - 按需执行：做到哪一级就停在哪一级。
+      级别1 只要索引            ：第 0、1、2 步
+      级别2 + 功能卡            ：再做第 3 步
+      级别3 + Claude Code 自动  ：再做第 4 步
+      级别4 + DeepSeek / Codex ：再做第 5 步
+  - 需要 Python 3.7 及以上（命令行输入 python --version 检查）。
+    只装了 Python Launcher、没有 python 命令的机器，把下文所有 python 换成 py -3。
+  - 详细说明见 tools\gzindex\PORTING.md
+
+
+----------------------------------------------------------------
+第 0 步：设置路径和编码（每次打开新的 PowerShell 窗口都要先执行）
+----------------------------------------------------------------
+$src = "D:\git\knowledge\rogerbakerpeng-knowledge\skill\gzindex"   # 来源：知识库里的 gzindex 包（下有 tools\gzindex、tools\cfr）；也可以填已落地 gzindex 的项目根目录
+$dst = "D:\git\新项目目录"               # 新项目根目录（目标），改成实际路径
+[Console]::InputEncoding=[Console]::OutputEncoding=[Text.Encoding]::UTF8
+cd $dst
+
+
+----------------------------------------------------------------
+第 1 步：拷贝工具目录
+----------------------------------------------------------------
+New-Item -ItemType Directory -Force "$dst\tools" | Out-Null
+Copy-Item -Recurse -Force "$src\tools\gzindex" "$dst\tools\gzindex"
+Remove-Item -Recurse -Force "$dst\tools\gzindex\__pycache__" -ErrorAction SilentlyContinue
+dir "$dst\tools\gzindex"
+
+
+----------------------------------------------------------------
+第 2 步：改配置并建索引（级别1）
+----------------------------------------------------------------
+# 2.1 看一下新项目有哪些源码子目录
+dir $dst -Directory
+
+# 2.2 用记事本打开配置文件修改
+notepad "$dst\tools\gzindex\gzindex.json"
+
+#   需要改的内容：
+#   "roots"        : 改成新项目要索引的子目录，例如 ["xxx-component", "xxx-web"]
+#   "menu_csv"     : 菜单导出 CSV 文件名；没有就改成 []
+#   "module_strip" : 模块名公共前缀（只影响卡片显示），不确定就改成 []
+#   "pkg_skip"     : 包路径中无业务含义的目录名，不确定就改成 []
+#   "root" 和 "out" 保持不变。保存后关闭记事本。
+
+# 2.3 建索引（首次为全量，之后自动增量）
+python tools\gzindex\gzindex.py build
+
+# 2.4 验证：换成新项目里某个 action 的 bean 名或类名
+python tools\gzindex\gzindex.py trace 某个action名或类名
+
+# 2.5 （可选）把索引目录加入 git 忽略
+Add-Content "$dst\.gitignore" "`n_docs/index/"
+
+
+----------------------------------------------------------------
+第 3 步：启用功能卡（级别2）
+----------------------------------------------------------------
+# 3.1 初始化（生成 _docs\features\domains.json 和 README.md）
+python tools\gzindex\gzindex.py card --init
+
+# 3.2 看有哪些模块/包，决定如何划分业务域
+python tools\gzindex\gzindex.py card --cover 10
+
+# 3.3 逐个添加业务域（按 3.2 的结果改，可执行多次）
+#     格式：card --add 域名 模块片段 [包名1 包名2 ...]
+python tools\gzindex\gzindex.py card --add 订单管理 xxx-web order
+
+# 3.4 删掉示例域：打开 domains.json，删除 "示例业务域" 那一项（注意 JSON 逗号）
+notepad "$dst\_docs\features\domains.json"
+python tools\gzindex\gzindex.py card
+
+# 3.5 为每个域取证，读代码后在卡片"业务规则"里写规则（注明 类.java:行）
+python tools\gzindex\gzevidence.py 订单管理
+
+#   提示：3.3～3.5 工作量大，建议交给 agent 做（见文末提示词）。
+
+
+----------------------------------------------------------------
+第 4 步：Claude Code 自动执行（级别3）
+----------------------------------------------------------------
+New-Item -ItemType Directory -Force "$dst\.claude\skills\gz-locate" | Out-Null
+
+# 4.1 hook：会话开始自动更新索引 + 提示卡片过期
+#     如果 .claude\settings.json 已存在，不要覆盖！改为手工把模板中的 SessionStart 段合并进去
+if (Test-Path "$dst\.claude\settings.json") { Write-Host "settings.json 已存在，请手工合并：" ; notepad "$dst\tools\gzindex\templates\settings.json"; notepad "$dst\.claude\settings.json" } else { Copy-Item "$dst\tools\gzindex\templates\settings.json" "$dst\.claude\settings.json" }
+
+# 4.2 定位 skill（拷贝后把 description 里的 <项目名> 改成实际名称）
+Copy-Item "$dst\tools\gzindex\templates\SKILL.md" "$dst\.claude\skills\gz-locate\SKILL.md"
+notepad "$dst\.claude\skills\gz-locate\SKILL.md"
+
+# 4.3 CLAUDE.md（已存在则手工合并）
+if (Test-Path "$dst\CLAUDE.md") { Write-Host "CLAUDE.md 已存在，请手工合并"; notepad "$dst\tools\gzindex\templates\CLAUDE.md"; notepad "$dst\CLAUDE.md" } else { Copy-Item "$dst\tools\gzindex\templates\CLAUDE.md" "$dst\CLAUDE.md" }
+
+# 4.4 验证 hook 命令能跑通（应无报错）
+python tools\gzindex\gzindex.py build --auto
+
+# 4.5 （可选）Antigravity 等支持 SessionStart hook 协议的 IDE：复制 hook 脚本
+#     脚本会自动执行 build --auto，并把结果以 systemMessage 注入新会话；具体注册方式按该 IDE 的 hooks 配置说明
+New-Item -ItemType Directory -Force "$dst\.agents\hooks" | Out-Null
+Copy-Item "$dst\tools\gzindex\templates\antigravity\gzindex_session_start.py" "$dst\.agents\hooks\gzindex_session_start.py"
+
+
+----------------------------------------------------------------
+第 5 步：DeepSeek / Codex 等（级别4）
+----------------------------------------------------------------
+# 5.1 把 gzindex 规则追加到 AGENTS.md（没有则新建）
+Get-Content "$dst\tools\gzindex\templates\AGENTS-gzindex.md" -Encoding UTF8 | Add-Content "$dst\AGENTS.md" -Encoding UTF8
+
+# 5.2 常用提示词
+New-Item -ItemType Directory -Force "$dst\_docs" | Out-Null
+Copy-Item "$dst\tools\gzindex\templates\agent-prompts.md" "$dst\_docs\agent-prompts.md"
+Copy-Item "$dst\tools\gzindex\templates\framework-notes.md" "$dst\_docs\framework-notes.md"   # 框架基类行为速查（AGENTS.md 规则引用）
+
+# 5.3 （可选）反编译单个框架类的脚本（CFR）
+Copy-Item -Recurse -Force "$src\tools\cfr" "$dst\tools\cfr"
+#     每个使用者设置一次本地 Maven 库路径（换成自己的），新开 PowerShell 窗口生效：
+#     [Environment]::SetEnvironmentVariable('GZ_M2_REPO','E:\.m2\repository','User')
+#     用法：powershell -ExecutionPolicy Bypass -File tools\cfr\decompile.ps1 <类全名> [-Jar <jar路径>]
+
+# 5.4 这些 agent 没有 hook：每次新会话先发 _docs\agent-prompts.md 里的"会话开场白"
+
+
+----------------------------------------------------------------
+日常命令速查（在项目根目录执行，先执行第 0 步的编码设置）
+----------------------------------------------------------------
+python tools\gzindex\gzindex.py build                 增量建索引（--full 全量）
+python tools\gzindex\gzindex.py trace 关键字          菜单/URL/bean/类/表 → 调用链 + 文件:行号
+python tools\gzindex\gzindex.py q 关键字              全文索引查询（报错文案、配置、接口路径）
+python tools\gzindex\gzindex.py check 文件路径        文件建索引后是否变更
+python tools\gzindex\gzindex.py card --pending        卡片是否过期、有无未建卡新模块（只提示）
+python tools\gzindex\gzindex.py card --sync [域名]    刷新过期卡片的自动部分
+python tools\gzindex\gzindex.py card --add 域名 模块片段 [包名]   新增业务域
+python tools\gzindex\gzindex.py card --ignore 模块/包 新模块不建卡，归"通用"
+python tools\gzindex\gzindex.py card --cover 10       未归属业务域的代码统计
+python tools\gzindex\gzevidence.py 域名               取证，辅助写业务规则
+
+
+----------------------------------------------------------------
+交给 agent 的提示词（做完第 1 步后，在 Claude Code / DeepSeek 里发送）
+----------------------------------------------------------------
+我已把 tools/gzindex/ 拷到本项目。请按 tools/gzindex/PORTING.md 落地到级别 <①/②/③/④>：
+1. 先看项目根目录结构，告诉我你打算放进 gzindex.json 的 roots、module_strip、pkg_skip，我确认后再改；
+2. 执行 build，用 trace 抽查 2 个页面能否关联到 Action，报告索引的文件数；
+3.（级别②起）执行 card --init 和 card --cover 10，按模块/包给出业务域划分建议（域名 + 模块片段 + 包名），我确认后用 card --add 逐个建卡，删掉示例域；
+4. 逐个域用 gzevidence.py 取证并读核心代码，在卡片"业务规则"里写已核实的规则（每条注明 类.java:行），可疑处写进"疑点"，不要凭推测写规则；完成后更新 _docs/features/README.md 卡片列表；
+5.（级别③④）按第 4、5 步生成 CLAUDE.md、AGENTS.md 片段、skill 和 _docs/agent-prompts.md；.claude/settings.json 的 hook 告诉我内容，由我手动添加。
+全程禁止全量扫描源码，grep 只在具体模块目录内进行，排除 target/ 和 node_modules/。
+
+
+----------------------------------------------------------------
+常见问题
+----------------------------------------------------------------
+- 中文参数乱码 / 查不到：先执行第 0 步的 [Console]::InputEncoding=... 那一行，或改用英文类名、表名。
+- 不要在命令后面加 | Out-Host 之类的管道，会导致中文乱码。
+- 'python' 不是内部命令：安装 Python 时勾选 Add to PATH，或改用 py 命令（py tools\gzindex\gzindex.py ...）。
+- 只适用新点 F9/miniUI 项目；其他框架需改 gzindex.py 中 parse_page / parse_java 的正则。
