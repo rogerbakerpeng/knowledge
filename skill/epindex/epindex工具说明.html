@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>epindex — 新点 F9 项目源码快速定位索引 · 用途与原理</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1d2433; --muted: #5b6476; --line: #e3e6ec;
+    --brand: #1f6feb; --brand-soft: #e8f0fe; --ok: #1a7f37; --ok-soft: #e6f4ea;
+    --warn: #b35900; --warn-soft: #fff4e5; --bad: #c62828; --bad-soft: #fdecea;
+    --code-bg: #0f1726; --code-ink: #d6deeb;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.75 "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre, .mono { font-family: Consolas, "Cascadia Mono", "JetBrains Mono", monospace; }
+  code { background: #eef1f5; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header.hero {
+    background: linear-gradient(135deg, #0f2a5c 0%, #1f6feb 100%); color: #fff; padding: 56px 0 44px;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: .5px; }
+  .hero h1 small { font-size: 16px; font-weight: normal; opacity: .85; margin-left: 10px; }
+  .hero p.lead { margin: 0; font-size: 18px; opacity: .95; max-width: 820px; }
+  .tags { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tags span { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); padding: 2px 12px; border-radius: 999px; font-size: 13px; }
+
+  nav.toc { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; white-space: nowrap; padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+  nav.toc a { color: var(--muted); }
+  nav.toc a:hover { color: var(--brand); text-decoration: none; }
+
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 24px; margin: 0 0 6px; }
+  h2 .no { color: var(--brand); margin-right: 8px; }
+  h3 { font-size: 17px; margin: 26px 0 10px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .grid { display: grid; gap: 16px; }
+  .grid > *, .levels > *, .flow > * { min-width: 0; }
+  .scene pre.term { font-size: 12.5px; white-space: pre-wrap; word-break: break-all; }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 860px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+
+  .vs .card h3 { margin-top: 0; }
+  .vs .before { border-top: 4px solid var(--bad); }
+  .vs .after { border-top: 4px solid var(--ok); }
+  ul.clean { margin: 0; padding-left: 20px; }
+  ul.clean li { margin: 4px 0; }
+
+  /* 调用链 */
+  .chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 8px 0 4px; }
+  .chain .node { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 120px; text-align: center; }
+  .chain .node b { display: block; font-size: 15px; }
+  .chain .node span { display: block; font-size: 12px; color: var(--muted); }
+  .chain .arrow { display: flex; align-items: center; padding: 0 6px; color: var(--brand); font-size: 22px; }
+  @media (max-width: 860px) { .chain { flex-direction: column; } .chain .arrow { justify-content: center; transform: rotate(90deg); padding: 2px 0; } }
+
+  /* 流程 */
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; counter-reset: step; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } }
+  .flow .step { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 14px; position: relative; }
+  .flow .step::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; top: -12px; left: 14px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--brand); color: #fff; font-weight: bold; text-align: center; line-height: 26px; font-size: 14px;
+  }
+  .flow .step h4 { margin: 6px 0 6px; font-size: 15px; }
+  .flow .step p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f0f3f8; font-weight: 600; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.k { white-space: nowrap; font-family: Consolas, monospace; color: #0b4fb3; }
+
+  pre.term {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+    font-size: 13.5px; line-height: 1.6; margin: 10px 0;
+  }
+  pre.term .c { color: #7f8ea3; }
+  pre.term .p { color: #82aaff; }
+  pre.term .o { color: #c3e88d; }
+  pre.term .h { color: #ffcb6b; }
+
+  .note { border-left: 4px solid var(--brand); background: var(--brand-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .note.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .note.ok { border-color: var(--ok); background: var(--ok-soft); }
+
+  .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; }
+  @media (max-width: 860px) { .levels { grid-template-columns: 1fr; } }
+  .lv { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .lv .badge { display: inline-block; background: var(--brand); color: #fff; border-radius: 6px; padding: 0 8px; font-size: 13px; margin-bottom: 6px; }
+  .lv h4 { margin: 2px 0 6px; }
+  .lv p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .lv.l1 { min-height: 150px; } .lv.l2 { min-height: 180px; } .lv.l3 { min-height: 210px; } .lv.l4 { min-height: 240px; }
+
+  .scene h4 { margin: 0 0 6px; }
+  .scene .q { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+
+  footer { margin-top: 48px; padding: 26px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>epindex <small>新点 F9 项目源码快速定位索引（原名 gzindex）</small></h1>
+    <p class="lead">排查问题或在已有功能上改需求时，不再让人或 AI 全量扫描源码：先查一份预先建好的索引，几秒内拿到 3～5 个相关文件和行号，再细读。</p>
+    <div class="tags">
+      <span>纯 Python 标准库</span><span>Windows / Linux</span><span>增量索引约 2 秒</span>
+      <span>菜单 → 页面 → Action → Service → 表</span><span>Claude Code / Codex / DeepSeek 通用</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#why">1 解决什么问题</a>
+    <a href="#how">2 工作原理</a>
+    <a href="#index">3 索引里有什么</a>
+    <a href="#query">4 查询怎么用</a>
+    <a href="#card">5 业务功能卡</a>
+    <a href="#ai">6 与 AI 助手集成</a>
+    <a href="#start">7 快速上手</a>
+    <a href="#limit">8 限制与说明</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 1 -->
+  <section id="why">
+    <h2><span class="no">1</span>解决什么问题</h2>
+    <p class="sub">新点 F9 项目的一条业务链路分散在菜单配置、html/js 页面、Action、Service、实体和 SQL 里，跨多个 Maven 模块。只看一个文件看不出全貌，全量搜索又太慢。</p>
+
+    <div class="grid g2 vs">
+      <div class="card before">
+        <h3>没有索引时</h3>
+        <ul class="clean">
+          <li>用户只说“某某菜单点保存报错”，要先从几千个文件里猜是哪个页面、哪个 Action。</li>
+          <li>AI 助手反复 grep、整目录读文件，<b>耗时长、上下文被无关代码占满</b>，还容易读到同名的旧实现、改错文件。</li>
+          <li>只有一张报错截图时，要靠全文搜索中文提示语碰运气。</li>
+          <li>改一个 Service 之前，不清楚还有哪些地方在用它，影响面靠经验判断。</li>
+        </ul>
+      </div>
+      <div class="card after">
+        <h3>有了 epindex 之后</h3>
+        <ul class="clean">
+          <li><code>trace 菜单名</code> 一次输出整条链路：菜单 → 页面文件 → action bean/cmd → Java 类 → 依赖的 Service → 表，全部带 <b>文件:行号</b>。</li>
+          <li><code>q 报错文案</code> 直接定位到抛出这句提示的代码行。</li>
+          <li><code>trace 类名</code> 列出“它依赖谁”和“谁在用它”，改代码前就知道影响面。</li>
+          <li>AI 助手先查索引再读 3～5 个文件，<b>不做全量扫描</b>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>它串起来的链路</h3>
+    <div class="chain">
+      <div class="node"><b>菜单</b><span>菜单名 / 编码</span></div><div class="arrow">→</div>
+      <div class="node"><b>页面</b><span>URL · html/js</span></div><div class="arrow">→</div>
+      <div class="node"><b>Action</b><span>bean + cmd</span></div><div class="arrow">→</div>
+      <div class="node"><b>Service</b><span>API / Repository</span></div><div class="arrow">→</div>
+      <div class="node"><b>实体 / 表</b><span>Entity · SQL · DDL</span></div>
+    </div>
+    <p class="sub" style="margin-top:8px">另外还索引了 REST / Feign 接口、定时任务、工作流 <code>@TaskConfig</code>、中文提示文案和 properties/yml 配置项。</p>
+  </section>
+
+  <!-- 2 -->
+  <section id="how">
+    <h2><span class="no">2</span>工作原理</h2>
+    <p class="sub">核心思路：<b>把“读源码找关系”这件事提前做一次，结果存成可以 grep 的表</b>；以后每次只解析变化的文件。</p>
+
+    <div class="flow">
+      <div class="step"><h4>扫描文件</h4><p>遍历配置的源码目录，只收 <code>.java .html .js .sql .properties .yml</code>；跳过 <code>target</code>、<code>node_modules</code>、前端库、<code>.min.js</code> 和超过 1 MB 的文件；顺便记下每个 <code>pom.xml</code> 所在目录，用来判断文件属于哪个模块。</p></div>
+      <div class="step"><h4>增量判断</h4><p>先比文件大小和修改时间，变了再算 SHA-1 确认内容真的变了。没变的文件直接用上次的解析结果（缓存在 <code>.cache.json.gz</code>），所以日常更新只要约 2 秒。</p></div>
+      <div class="step"><h4>按约定解析</h4><p>用正则识别新点 F9 的编码约定：Java 注解、继承与依赖、页面里的 <code>epoint.initPage</code> 和 <code>xxxaction.action?cmd=</code>、SQL 里的表名等（详见下表）。</p></div>
+      <div class="step"><h4>写出索引</h4><p>把解析结果汇总成 13 张 UTF-8 的 TSV 表，放在 <code>_docs/index/</code>。纯文本，脚本能查，人也能直接用 grep 或 Excel 打开。</p></div>
+      <div class="step"><h4>查询与校验</h4><p><code>trace</code> 沿表之间的关系正向、反向展开；<code>q</code> 做全表模糊搜索；<code>check</code> 校验定位到的文件在建索引后有没有被改过。</p></div>
+    </div>
+
+    <h3>解析时识别哪些约定</h3>
+    <table>
+      <tr><th>文件类型</th><th>识别内容</th><th>得到的关系</th></tr>
+      <tr><td>Java</td><td>包名与类声明（<code>extends</code> / <code>implements</code>）；<code>@RestController("bean")</code>、<code>@Service</code>、<code>@Component</code>、<code>@Repository</code>；<code>@Entity(table=, id=)</code>；<code>@TaskConfig</code>；<code>@FeignClient</code>；REST 映射和 <code>@Scheduled</code>；字段注入、<code>getComponent</code>、<code>new</code>、静态调用和 import；字符串常量里的 SQL；中文提示/异常文案</td><td>Action 类、继承链、接口实现、依赖与被依赖、表 ↔ 实体、表被哪些类读写、工作流、接口路径、提示文案位置</td></tr>
+      <tr><td>html / js 页面</td><td>页面 URL（按 <code>META-INF/resources/</code> 或 <code>webapp/</code> 推算）；<code>epoint.initPage('bean')</code> / <code>initDataGrid('bean')</code>（含变量写法）；<code>xxxaction.action?cmd=</code>、<code>epoint.execute('cmd')</code> / <code>executeWithParam</code> / <code>post</code>、<code>action="cmd"</code> 等调用；<code>openDialog</code> / <code>openNewTab</code> / <code>window.open</code> 等打开的子页面；引用的本地 js；页面标题；js 里的中文提示</td><td>页面调用哪个 Action、哪些 cmd，弹出哪些子页面</td></tr>
+      <tr><td>SQL 脚本</td><td><code>create / alter / drop table</code></td><td>哪个脚本建表、改表</td></tr>
+      <tr><td>properties / yml</td><td>配置项 key</td><td>配置项在哪个模块、哪一行</td></tr>
+      <tr><td>菜单 CSV（可选）</td><td>从系统导出的菜单：编码、名称、URL、主子表</td><td>菜单 → 页面文件</td></tr>
+    </table>
+
+    <div class="note">
+      <b>为什么用正则而不用编译器解析？</b>不需要编译项目、不依赖 JDK 和 Maven 依赖，在任何一台装了 Python 的机器上几秒内就能建好。代价是不做类型推断（见第 8 节），所以定位结果是“候选文件 + 行号”，最后以读源码为准。
+    </div>
+
+    <h3>索引会自己保持最新</h3>
+    <ul class="clean">
+      <li><code>trace</code> / <code>q</code> 执行前会自动做一次增量更新：只在 Windows 上做，5 分钟内更新过就跳过，环境变量 <code>EPINDEX_NO_AUTO=1</code> 可以关闭。</li>
+      <li>接入 Claude Code 等 hook 后，每次开新会话会自动执行 <code>build --auto</code>。</li>
+      <li>所以无论用哪个 AI 助手，只要按规则调用脚本，拿到的都是最新索引，不依赖某一家的 hook 机制。</li>
+    </ul>
+  </section>
+
+  <!-- 3 -->
+  <section id="index">
+    <h2><span class="no">3</span>索引里有什么</h2>
+    <p class="sub">输出目录默认是 <code>_docs/index/</code>，可以随时删掉重建，建议加入 <code>.gitignore</code>。</p>
+    <table>
+      <tr><th>文件</th><th>内容</th><th>典型用途</th></tr>
+      <tr><td class="k">menu.tsv</td><td>菜单名、编码、URL、主/子表、页面文件</td><td>从菜单名找到页面</td></tr>
+      <tr><td class="k">page.tsv</td><td>页面 URL、标题、调用的 bean / cmd、打开的子页面、所属模块</td><td>页面调了哪个后台方法</td></tr>
+      <tr><td class="k">action.tsv</td><td>bean、类、父类、方法、依赖</td><td><code>xxxaction.action</code> → Java 类</td></tr>
+      <tr><td class="k">class.tsv</td><td>所有 Java 类型：全名、类别、角色、继承、实现、位置</td><td>按类名找文件</td></tr>
+      <tr><td class="k">impl.tsv</td><td>接口/父类 → 实现类</td><td>找实际生效的实现、行业覆盖类</td></tr>
+      <tr><td class="k">dep.tsv</td><td>谁依赖谁、怎么依赖（注入 / getComponent / new / 静态 / import）、是否项目内</td><td>影响面分析</td></tr>
+      <tr><td class="k">entity.tsv</td><td>表 → 实体类</td><td>从表名找实体</td></tr>
+      <tr><td class="k">table.tsv</td><td>表被哪些类的 SQL 读写、哪些脚本建表改表</td><td>数据不对时查谁在写这张表</td></tr>
+      <tr><td class="k">workflow.tsv</td><td>工作流任务编码、名称、表、类</td><td>流程卡住时定位</td></tr>
+      <tr><td class="k">endpoint.tsv</td><td>REST / Feign 接口路径、定时任务</td><td>从接口路径找代码</td></tr>
+      <tr><td class="k">msg.tsv</td><td>中文提示 / 异常文案 → 代码位置</td><td>只有报错截图时用</td></tr>
+      <tr><td class="k">conf.tsv</td><td>配置项 key 及位置</td><td>查配置在哪里读取</td></tr>
+      <tr><td class="k">manifest.tsv</td><td>文件大小、修改时间、SHA-1、模块</td><td>增量判断与 <code>check</code></td></tr>
+    </table>
+  </section>
+
+  <!-- 4 -->
+  <section id="query">
+    <h2><span class="no">4</span>查询怎么用</h2>
+    <p class="sub">下面的输出是 2026-12-15 在另一个新点项目（<code>GuangZhouCodeNewRefactInternal/app-project</code>）上的实测结果，未做删改。</p>
+
+    <div class="grid g3 scene">
+      <div class="card">
+        <h4>场景一：知道类名，想看影响面</h4>
+        <div class="q">“改 <code>AppJsgcSiteService</code> 会影响哪里？”</div>
+<pre class="term"><span class="p">&gt;</span> epindex.py trace AppJsgcSiteService
+<span class="h">AppJsgcSiteService [service]</span> …/AppJsgcSiteService.java:37
+  <span class="o">&lt;- 被使用</span> AppJsgcController (inject)
+       bean:appjsgccontroller
+  <span class="o">&lt;- 被使用</span> AppJsgcSiteServiceTest (static)</pre>
+      </div>
+      <div class="card">
+        <h4>场景二：只有报错截图</h4>
+        <div class="q">“截图上写着‘场地占用…’，是哪段代码？”</div>
+<pre class="term"><span class="p">&gt;</span> epindex.py q 场地占用
+<span class="h">== msg (3)</span>
+  场地占用 siteFloors 总控无响应
+    <span class="o">…/AppJsgcSiteService.java:74</span>
+  场地占用 siteList 总控无响应
+    <span class="o">…/AppJsgcSiteService.java:98</span>
+  场地占用 siteOptions 获取辖区失败
+    <span class="o">…/AppJsgcSiteService.java:53</span></pre>
+      </div>
+      <div class="card">
+        <h4>场景三：读文件前先校验</h4>
+        <div class="q">“索引里的行号还准吗？”</div>
+<pre class="term"><span class="p">&gt;</span> epindex.py check …/AppJsgcSiteService.java
+<span class="o">未变更</span>  …/AppJsgcSiteService.java
+变更文件 0 个</pre>
+        <p class="sub" style="margin:8px 0 0;font-size:13.5px">文件已变更时，以源码为准，并执行 <code>build</code> 刷新索引。</p>
+      </div>
+    </div>
+
+    <h3>命令一览</h3>
+    <table>
+      <tr><th>命令</th><th>作用</th></tr>
+      <tr><td class="k">build</td><td>增量更新索引；<code>--full</code> 全量重建（升级解析规则后用）</td></tr>
+      <tr><td class="k">trace &lt;关键字&gt;</td><td>关键字可以是菜单名、菜单编码、页面 URL、页面标题、bean、类名、表名；输出调用链和文件:行号，<code>--depth N</code> 控制依赖展开层数（默认 2）</td></tr>
+      <tr><td class="k">q &lt;关键字&gt;</td><td>在全部索引表里模糊搜索：报错文案、配置项、接口路径等</td></tr>
+      <tr><td class="k">check &lt;文件…&gt;</td><td>文件在建索引后是否被修改</td></tr>
+      <tr><td class="k">card …</td><td>业务功能卡，见第 5 节</td></tr>
+      <tr><td class="k">epevidence.py &lt;域名&gt;</td><td>为某个业务域取证：提示语及触发它的 if 条件、配置项、短信和外部调用，辅助写业务规则</td></tr>
+    </table>
+
+    <div class="note">
+      <b>框架类怎么办？</b>产品 jar 里的基类（如 <code>WorkFlowPage</code>）不在索引里，会显示为 <code>[项目外/框架类]</code>。可以维护一份 <code>_docs/framework-notes.md</code> 记录框架基类的行为，<code>trace</code> / <code>q</code> 会自动提示“先查哪几条”；确实要看源码时，用附带的 <code>tools/cfr/decompile.ps1</code> 只反编译单个类。
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section id="card">
+    <h2><span class="no">5</span>业务功能卡（可选）</h2>
+    <p class="sub">索引回答“代码在哪”，功能卡回答“这块业务是什么、有哪些规则”。</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0">卡片由两部分组成</h3>
+        <ul class="clean">
+          <li><b>自动部分</b>（<code>&lt;!-- AUTO:BEGIN --&gt;…&lt;!-- AUTO:END --&gt;</code>）：由脚本根据 <code>domains.json</code> 里的模块/包范围生成：入口菜单、页面 → Action → cmd、表与工作流、跨业务域的影响面。</li>
+          <li><b>人工部分</b>：已核实的业务规则（每条注明 <code>类.java:行</code>）、疑点、变更记录。脚本永远不会覆盖。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">代码变了怎么办</h3>
+        <ul class="clean">
+          <li>脚本记住每张卡“上次生成时”各文件的 SHA；<code>card --pending</code> 只做检查：哪些业务域的代码变了、有没有还没建卡的新模块。</li>
+          <li>它<b>只提示、不修改</b>，由人决定执行 <code>card --sync</code>（刷新）、<code>--add</code>（建卡）还是 <code>--ignore</code>（归入“通用”域）。</li>
+          <li>不属于具体业务的代码由“通用（框架与公共组件）”兜底，保证全部代码都有归属。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section id="ai">
+    <h2><span class="no">6</span>与 AI 助手集成</h2>
+    <p class="sub">按需逐级启用，做到哪一级就停在哪一级。每一级需要的模板都在 <code>tools/epindex/templates/</code> 里。</p>
+    <div class="levels">
+      <div class="lv l1"><span class="badge">级别 ①</span><h4>只要索引</h4><p>拷贝目录、改配置、执行 <code>build</code>。人和任何 AI 都能用 <code>trace</code> / <code>q</code> / <code>check</code>。</p></div>
+      <div class="lv l2"><span class="badge">级别 ②</span><h4>+ 功能卡</h4><p>按模块划分业务域，生成卡片；用 <code>epevidence</code> 取证后补业务规则。工作量最大，适合交给 AI 做。</p></div>
+      <div class="lv l3"><span class="badge">级别 ③</span><h4>+ Claude Code 自动</h4><p>SessionStart hook：每次开会话自动更新索引、提示卡片过期；加 <code>ep-locate</code> skill 和 CLAUDE.md 规则，让 AI 自动按“先查索引”的流程工作。</p></div>
+      <div class="lv l4"><span class="badge">级别 ④</span><h4>+ Codex / DeepSeek 等</h4><p>把规则片段写进 <code>AGENTS.md</code>，附常用提示词（开场白、排查、改需求、收尾、建卡）。Antigravity 也有对应的 hook 模板。</p></div>
+    </div>
+    <div class="note ok">
+      <b>给 AI 的核心规则只有三条：</b>① 先用 <code>trace</code> / <code>q</code> 定位，禁止全量扫描源码；② 读文件前先 <code>check</code>，变更了以源码为准；③ 改完代码执行 <code>build</code>，并在对应功能卡里追加变更记录。
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="start">
+    <h2><span class="no">7</span>快速上手（Windows PowerShell）</h2>
+<pre class="term"><span class="c"># 0. 路径与编码（每个新 PowerShell 窗口执行一次）</span>
+<span class="p">$src</span> = "D:\git\knowledge\rogerbakerpeng-knowledge\skill\epindex"
+<span class="p">$dst</span> = "D:\git\&lt;新项目&gt;"
+[Console]::InputEncoding=[Console]::OutputEncoding=[Text.Encoding]::UTF8
+
+<span class="c"># 1. 拷贝工具目录（只需要这一个目录）</span>
+Copy-Item -Recurse -Force "$src\tools\epindex" "$dst\tools\epindex"
+cd $dst
+
+<span class="c"># 2. 配置要索引的源码子目录（默认 ["."] 表示整个项目）</span>
+notepad tools\epindex\epindex.json
+
+<span class="c"># 3. 建索引并抽查（没有 python 命令的机器用 py -3）</span>
+py -3 tools\epindex\epindex.py build
+py -3 tools\epindex\epindex.py trace &lt;某个 action bean 或类名&gt;</pre>
+    <p>功能卡、hook、AGENTS.md 规则等后续级别，按 <code>tools/epindex/PORTING.md</code> 往下做；文档最后有一段提示词，可以直接发给 AI 让它帮你完成落地。</p>
+  </section>
+
+  <!-- 8 -->
+  <section id="limit">
+    <h2><span class="no">8</span>限制与说明</h2>
+    <table>
+      <tr><th>项</th><th>说明</th></tr>
+      <tr><td>适用范围</td><td>按新点 F9 / miniUI 的编码约定解析：<code>@RestController("bean")</code>、<code>epoint.initPage</code>、<code>xxxaction.action?cmd=</code>、<code>@Entity(table=)</code>、<code>@TaskConfig</code>。其他框架要改 <code>epindex.py</code> 里 <code>parse_page</code> / <code>parse_java</code> 的正则。</td></tr>
+      <tr><td>不做类型推断</td><td>同名类会并列列出；产品 jar 里的类只显示为 <code>[项目外/框架类]</code>。</td></tr>
+      <tr><td>SQL 表名</td><td>只识别 Java 字符串常量里 <code>from / join / update / into</code> 后面的表名，字符串拼出来的表名识别不到。</td></tr>
+      <tr><td>快照</td><td>索引是建立时刻的快照，用 <code>check</code> 校验；Windows 上查询前会自动增量更新。</td></tr>
+      <tr><td>性能</td><td>Windows 本地盘约 9000 个文件，增量更新约 2 秒；VMware 共享目录（hgfs）上遍历很慢，会自动跳过自动更新。</td></tr>
+      <tr><td>PowerShell</td><td>不要在命令后加 <code>| Out-Host</code> 等管道，否则中文乱码；中文参数异常时先执行第 7 节的编码设置。</td></tr>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    epindex 原名 gzindex，最早在广州电子交易项目 <code>dzjy-guangzhou</code> 中编写，2026-12-15 通用化后收入知识库 <code>skill/epindex/</code>。
+    目录说明见 <a href="index.md">index.md</a>，命令细节见 <a href="tools/epindex/README.md">README.md</a>，移植步骤见 <a href="tools/epindex/PORTING.md">PORTING.md</a>。
+  </div>
+</footer>
+
+</body>
+</html>

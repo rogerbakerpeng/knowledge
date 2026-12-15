@@ -1,11 +1,11 @@
 """取证：列出某业务域范围内 Java 文件的 规则提示语+触发条件(if)、配置项、短信/外部调用，用于核实/编写功能卡"业务规则"。
-用法: python tools/gzindex/gzevidence.py <域名> [最大条数]   （域名见 _docs/features/domains.json）"""
+用法: python tools/epindex/epevidence.py <域名> [最大条数]   （域名见 _docs/features/domains.json）"""
 import sys, os, re, json, gzip
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
-import gzcard
-RULE = re.compile(r'"[^"\n]*(' + gzcard.RULE_WORDS.pattern + r')[^"\n]*"')
+import epcard
+RULE = re.compile(r'"[^"\n]*(' + epcard.RULE_WORDS.pattern + r')[^"\n]*"')
 COND = re.compile(r'^\s*(\}\s*)?(else\s+)?if\s*\(|^\s*else\b|case\s')
 CONF = re.compile(r"(getConfigValue|ConfigUtil\.\w+|getFrameConfig\w*|getConfig\w*|SysParam\w*)\s*\(\s*((?:\"[^\"]*\"\s*,?\s*)+)")
 SIDE = re.compile(r'(sendSms|SmsUtil|MessagesSendUtil|sendMessage|PhoneMessage|HttpUtil\.\w+|HttpClient|doPost|doGet|RestTemplate|\.post\(|pushData|push\w*\(|addOperationLog|EpointWorkflow|workflowApi\.\w+)')
@@ -14,7 +14,7 @@ maxn = int(sys.argv[2]) if len(sys.argv) > 2 else 400
 doms = json.load(open(ROOT + '/_docs/features/domains.json', encoding='utf-8'))['domains']
 dom = [d for d in doms if d['name'] == dom_name][0]
 cache = json.load(gzip.open(ROOT + '/_docs/index/.cache.json.gz', 'rt', encoding='utf-8'))['files']
-files = sorted(rp for rp in gzcard.domain_files(cache, dom, doms) if rp.endswith('.java') and '/entity/' not in rp)
+files = sorted(rp for rp in epcard.domain_files(cache, dom, doms) if rp.endswith('.java') and '/entity/' not in rp)
 out = 0
 for rp in files:
     try:

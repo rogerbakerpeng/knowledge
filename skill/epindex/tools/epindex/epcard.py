@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-gzcard - 由 gzindex 索引生成业务功能卡的自动部分（入口/调用链/表/接口/影响面/提示文案线索）。
+epcard - 由 epindex 索引生成业务功能卡的自动部分（入口/调用链/表/接口/影响面/提示文案线索）。
 
-  python gzindex.py card                 # 按 _docs/features/domains.json 生成全部域
-  python gzindex.py card 客房管理 订餐管理  # 只生成指定域
-  python gzindex.py card --list          # 列出各域命中的文件数
+  python epindex.py card                 # 按 _docs/features/domains.json 生成全部域
+  python epindex.py card 客房管理 订餐管理  # 只生成指定域
+  python epindex.py card --list          # 列出各域命中的文件数
 
 功能卡中 <!-- AUTO:BEGIN --> ... <!-- AUTO:END --> 之间由脚本覆盖，其余（业务规则、疑点、变更记录）人工维护，重新生成不会丢失。
 """
@@ -28,11 +28,11 @@ MANUAL_TPL = """
 
 | 日期 | 需求/问题 | 改动文件 | 说明 |
 |---|---|---|---|
-| {date} | 建卡 | — | gzindex card 生成 |
+| {date} | 建卡 | — | epindex card 生成 |
 """
 
 
-# 模块名显示时去掉的前缀、包分组时跳过的目录名：可在 gzindex.json 用 module_strip / pkg_skip 覆盖或追加
+# 模块名显示时去掉的前缀、包分组时跳过的目录名：可在 epindex.json 用 module_strip / pkg_skip 覆盖或追加
 MODULE_STRIP = []
 
 
@@ -98,10 +98,10 @@ def gen(cfg, read_tsv, cache, dom, files=None):
     allact = {r["bean"]: r for r in T("action")}
     if dom.get("fallback"):
         rules = [{"module": "（兜底：不属于其他任何业务域的代码）"}]
-    w("> 范围：%s　文件 %d（Java 类 %d，页面 %d）　生成 %s　刷新：`python tools/gzindex/gzindex.py card %s`"
+    w("> 范围：%s　文件 %d（Java 类 %d，页面 %d）　生成 %s　刷新：`python tools/epindex/epindex.py card %s`"
       % ("; ".join("%s%s" % (r["module"], ("[" + ",".join(r["pkgs"]) + "]") if r.get("pkgs") else "") for r in rules),
          len(files), len(classes), len(pages), time.strftime("%Y-%m-%d"), dom["name"]))
-    w("> 路径格式 `模块:包路径`（模块名已省略 gzindex.json 中 module_strip 配置的前缀）；用 `gzindex.py trace <类名>` 可得完整路径。\n")
+    w("> 路径格式 `模块:包路径`（模块名已省略 epindex.json 中 module_strip 配置的前缀）；用 `epindex.py trace <类名>` 可得完整路径。\n")
 
     # 1 入口
     pf = {p["file"] for p in pages}
@@ -208,7 +208,7 @@ def gen(cfg, read_tsv, cache, dom, files=None):
             w("- `%s`：%s" % (d.get("name", os.path.basename(rp)), "；".join(ms[:8]) + (" …" if len(ms) > 8 else "")))
             n += 1
         if n >= 60:
-            w("- …（更多用 `gzindex.py q <关键字>` 查询）")
+            w("- …（更多用 `epindex.py q <关键字>` 查询）")
             break
     if not n:
         w("（无）")
@@ -379,21 +379,21 @@ def pending(cfg, cache_path, min_n=5, hook=False):
         if not hook:
             print("功能卡与代码一致，无需更新。")
         return 0
-    print("【gzindex 功能卡提示】以下内容自上次生成卡片后有变化（仅提示，未修改任何卡片）：")
+    print("【epindex 功能卡提示】以下内容自上次生成卡片后有变化（仅提示，未修改任何卡片）：")
     if stale:
         print("■ %d 个业务域的代码有变更，卡片自动部分可能过期：" % len(stale))
         for n, fs in stale[:15]:
             print("  - %s：%s%s" % (n, "、".join(fs[:6]), " …共%d个" % len(fs) if len(fs) > 6 else ""))
-        print("  → 刷新：python tools/gzindex/gzindex.py card --sync          （全部过期域）")
-        print("          python tools/gzindex/gzindex.py card --sync <域名>   （指定域）")
+        print("  → 刷新：python tools/epindex/epindex.py card --sync          （全部过期域）")
+        print("          python tools/epindex/epindex.py card --sync <域名>   （指定域）")
         print("    若业务规则有变，刷新后人工更新卡片的\"业务规则/变更记录\"。")
     if newg:
         print("■ 发现 %d 个未建卡的新模块/包（目前只落在\"通用\"兜底卡）：" % len(newg))
         for g, n in newg[:10]:
             print("  - %s（%d 个文件）" % (g, n))
-        print("  → 建卡：python tools/gzindex/gzindex.py card --add <域名> <模块片段> [包名 ...]")
-        print("          然后 python tools/gzindex/gzevidence.py <域名> 取证，读代码补\"业务规则\"")
-        print("  → 不建卡（归通用）：python tools/gzindex/gzindex.py card --ignore <上面列出的 模块/包>")
+        print("  → 建卡：python tools/epindex/epindex.py card --add <域名> <模块片段> [包名 ...]")
+        print("          然后 python tools/epindex/epevidence.py <域名> 取证，读代码补\"业务规则\"")
+        print("  → 不建卡（归通用）：python tools/epindex/epindex.py card --ignore <上面列出的 模块/包>")
     if hook:
         print("（AI 助手：请把以上提示告知用户，并询问是否执行；用户未同意前不要执行刷新或建卡。）")
     return len(stale) + len(newg)
@@ -441,7 +441,7 @@ def add_domain(cfg, read_tsv, cache_path, args):
     st = _state(root) or _baseline(root, doms, cache)
     st["known_groups"] = sorted(set(st.get("known_groups", [])) | set(_groups(cache, doms)))
     _save_state(root, st)
-    print("已新增域 %s（%d 个文件）。下一步：python tools/gzindex/gzevidence.py %s 取证，读代码补\"业务规则\"，"
+    print("已新增域 %s（%d 个文件）。下一步：python tools/epindex/epevidence.py %s 取证，读代码补\"业务规则\"，"
           "并在 _docs/features/README.md 卡片列表加一行。" % (name, nf, name))
 
 

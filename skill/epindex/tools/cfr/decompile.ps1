@@ -3,13 +3,13 @@
 #   powershell -ExecutionPolicy Bypass -File tools\cfr\decompile.ps1 com.epoint.ztb.basepage.WorkFlowPage
 #   powershell -ExecutionPolicy Bypass -File tools\cfr\decompile.ps1 com.epoint.ztb.basepage.WorkFlowPage -Jar <jar完整路径>
 # 本地 Maven 库每人位置不同，不写死：用 -Repo 传入，或预先设置用户环境变量（设置一次，新开窗口生效）：
-#   [Environment]::SetEnvironmentVariable('GZ_M2_REPO','E:\.m2\repository','User')
+#   [Environment]::SetEnvironmentVariable('EP_M2_REPO','E:\.m2\repository','User')
 # 不指定 -Jar 时在 Maven 库的 com\epoint 下查找含该类的 jar；
 # 同目录存在 -sources.jar 时直接取源码，不反编译。输出 .java 路径，再用读文件工具按需查看。
 param(
     [Parameter(Mandatory = $true, Position = 0)][string]$Class,
     [string]$Jar,
-    [string]$Repo = $env:GZ_M2_REPO,
+    [string]$Repo = $env:EP_M2_REPO,
     [string]$Out = (Join-Path $env:TEMP 'cfr_out')
 )
 $ErrorActionPreference = 'Stop'
@@ -27,7 +27,7 @@ function Test-Entry([string]$path, [string]$name) {
 if (-not $Jar) {
     if (-not $Repo) {
         Write-Host "未指定本地 Maven 库。请用 -Repo <路径> 传入，或设置用户环境变量后新开 PowerShell 窗口："
-        Write-Host "  [Environment]::SetEnvironmentVariable('GZ_M2_REPO','<你的 Maven 库路径，如 E:\.m2\repository>','User')"
+        Write-Host "  [Environment]::SetEnvironmentVariable('EP_M2_REPO','<你的 Maven 库路径，如 E:\.m2\repository>','User')"
         exit 1
     }
     if (-not (Test-Path $Repo)) { Write-Host "Maven 库路径不存在：$Repo"; exit 1 }
@@ -40,7 +40,7 @@ if (-not $Jar) {
         Select-Object -ExpandProperty FullName)
     if ($hits.Count -eq 0) { Write-Host "未找到包含 $Class 的 jar，请用 -Jar 指定或用 -Repo 扩大范围。"; exit 1 }
     if ($hits.Count -gt 1) {
-        Write-Host "找到多个 jar（默认取第一个；要指定版本请加 -Jar，项目实际版本以 gz-guangdong-tp-dependency 的 pom 为准）："
+        Write-Host "找到多个 jar（默认取第一个；要指定版本请加 -Jar，项目实际版本以项目依赖管理 pom 中的版本为准）："
         $hits | ForEach-Object { Write-Host "  $_" }
     }
     $Jar = $hits[0]

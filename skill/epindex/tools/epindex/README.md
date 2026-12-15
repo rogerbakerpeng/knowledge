@@ -1,6 +1,8 @@
-# gzindex — 新点 F9 项目轻量定位索引
+# epindex — 新点 F9 项目轻量定位索引
 
-纯 Python 标准库（3.7+），Windows / Linux 通用，无需安装依赖。
+纯 Python 标准库（3.7+），Windows / Linux 通用，无需安装依赖。没有 `python` 命令的 Windows 机器，把下文的 `python` 换成 `py -3`。
+
+> 原名 gzindex（最早在广州电子交易项目 `dzjy-guangzhou` 中编写）。已落地 gzindex 的项目可以继续使用原版；改用本版时，脚本、skill、环境变量都改成了 `ep` 前缀：`epindex.py` / `epcard.py` / `epevidence.py`、`ep-locate`、`EPINDEX_NO_AUTO` / `EPINDEX_NO_CARD_HINT` / `EP_M2_REPO`。
 
 解决的问题：排查问题或在已有需求上修改时，**不再全量扫描源码**，先查索引拿到 3~5 个文件，再细读。
 
@@ -11,12 +13,12 @@
 ## 命令
 
 ```bash
-python tools/gzindex/gzindex.py build            # 增量更新（只解析变化文件，按 size+mtime→sha1 判断）
-python tools/gzindex/gzindex.py build --full     # 全量重建（升级脚本解析规则后用）
-python tools/gzindex/gzindex.py trace 重点人员     # 链路追踪：菜单名/菜单编码/页面URL/页面标题/bean/类名/表名
-python tools/gzindex/gzindex.py trace GuangzhouExpertFeeService   # 类：下游依赖 + 被谁使用（影响面）
-python tools/gzindex/gzindex.py q 未找到需要重评   # 全索引模糊搜索（报错文案、配置项、接口路径…）
-python tools/gzindex/gzindex.py check a.java b.html   # 定位后校验文件是否在索引后被改过
+python tools/epindex/epindex.py build            # 增量更新（只解析变化文件，按 size+mtime→sha1 判断）
+python tools/epindex/epindex.py build --full     # 全量重建（升级脚本解析规则后用）
+python tools/epindex/epindex.py trace <菜单名>     # 链路追踪：菜单名/菜单编码/页面URL/页面标题/bean/类名/表名
+python tools/epindex/epindex.py trace XxxService   # 类：下游依赖 + 被谁使用（影响面）
+python tools/epindex/epindex.py q <报错中文文案>   # 全索引模糊搜索（报错文案、配置项、接口路径…）
+python tools/epindex/epindex.py check a.java b.html   # 定位后校验文件是否在索引后被改过
 ```
 
 可选参数：`--auto`（会话钩子用：仅 Windows 执行 build、只输出一行；VMware 共享目录上跳过）`--config 配置文件` `--roots 子目录1,子目录2`（只建部分模块）`--out 输出目录` `--depth N`（trace 依赖展开层数，默认 2）
@@ -25,22 +27,22 @@ python tools/gzindex/gzindex.py check a.java b.html   # 定位后校验文件是
 
 `_docs/framework-notes.md` 是手工维护的框架基类行为速查（产品 jar 里的类，不进索引）。`trace` / `q` 会把它的条目号指给使用者：
 
-- `trace` 类/bean：类的继承链走到项目外基类（如 `GuangZhouWorkFlowPage → WorkFlowPage`）且文档中提到它时，输出 `继承 … [项目外/框架类] → 先查 _docs/framework-notes.md：1.1,1.2…`；本类被文档引作例子时输出 `framework-notes 提到本类 → …`。
+- `trace` 类/bean：类的继承链走到项目外基类（如项目自定义的 `XxxWorkFlowPage → WorkFlowPage`）且文档中提到它时，输出 `继承 … [项目外/框架类] → 先查 _docs/framework-notes.md：1.1,1.2…`；本类被文档引作例子时输出 `framework-notes 提到本类 → …`。
 - `q` 关键字：先列出 framework-notes 中的命中行 `L行号 [条目号] 片段`，再列索引结果。`trace` 未命中、改用全文搜索时同样生效。
 - 条目号取自表格首列（`1.2`）、附录标题（`附1`）或小节号（`§3`）；文件位置可用配置项 `framework_notes` 修改，文件不存在时不输出。
 
 ### 业务功能卡
 
 ```bash
-python tools/gzindex/gzindex.py card                 # 按 _docs/features/domains.json 生成全部功能卡的自动部分
-python tools/gzindex/gzindex.py card 客房管理          # 只刷新一个域
-python tools/gzindex/gzindex.py card --list          # 各域命中文件数（调整 domains.json 范围时用）
-python tools/gzindex/gzindex.py card --cover 10      # 未归属任何业务域的模块/包（>=10 个文件），发现漏建的卡/新模块
-python tools/gzindex/gzindex.py card --pending       # 只检查不修改：哪些卡片的代码变了、有无未建卡的新模块（hook 自动调用）
-python tools/gzindex/gzindex.py card --sync [域名…]  # 人工触发：刷新过期卡片的自动部分（不写域名=全部过期域）
-python tools/gzindex/gzindex.py card --add <域名> <模块片段> [包…]  # 人工触发：新建业务域并生成卡片骨架
-python tools/gzindex/gzindex.py card --ignore <模块/包…>             # 新模块不建卡，归"通用"兜底域，不再提示
-python tools/gzindex/gzevidence.py 客房管理            # 取证：规则提示语+触发 if 条件、配置项、短信/外部调用（写规则用）
+python tools/epindex/epindex.py card                 # 按 _docs/features/domains.json 生成全部功能卡的自动部分
+python tools/epindex/epindex.py card 客房管理          # 只刷新一个域
+python tools/epindex/epindex.py card --list          # 各域命中文件数（调整 domains.json 范围时用）
+python tools/epindex/epindex.py card --cover 10      # 未归属任何业务域的模块/包（>=10 个文件），发现漏建的卡/新模块
+python tools/epindex/epindex.py card --pending       # 只检查不修改：哪些卡片的代码变了、有无未建卡的新模块（hook 自动调用）
+python tools/epindex/epindex.py card --sync [域名…]  # 人工触发：刷新过期卡片的自动部分（不写域名=全部过期域）
+python tools/epindex/epindex.py card --add <域名> <模块片段> [包…]  # 人工触发：新建业务域并生成卡片骨架
+python tools/epindex/epindex.py card --ignore <模块/包…>             # 新模块不建卡，归"通用"兜底域，不再提示
+python tools/epindex/epevidence.py 客房管理            # 取证：规则提示语+触发 if 条件、配置项、短信/外部调用（写规则用）
 ```
 
 卡片中 `<!-- AUTO:BEGIN -->…<!-- AUTO:END -->` 由脚本覆盖，其余人工维护。说明见 `_docs/features/README.md`。
@@ -64,14 +66,14 @@ python tools/gzindex/gzevidence.py 客房管理            # 取证：规则提�
 | manifest.tsv | file, size, mtime, sha1, module | 变更判断 |
 | .cache.json.gz | — | 增量解析缓存，勿手改；不入库（.gitignore），新克隆后首次 build 自动全量生成 |
 
-## 配置 `gzindex.json`（与脚本同目录）
+## 配置 `epindex.json`（与脚本同目录）
 
 ```json
 {
   "root": "../..",                    // 项目根，相对本配置文件
-  "roots": ["guangzhou-tp-component", "guangzhou-tp-web", "guangzhou-ztb-dataex"],
+  "roots": ["."],                      // 要索引的源码子目录，如 ["xxx-component", "xxx-web"]；"." 表示整个项目
   "out": "_docs/index",
-  "menu_csv": ["菜单地址newutf8.csv"]   // 菜单导出：modulecode,modulename,ModuleUrl,主表英文,主表中文,子表英文,子表中文；自动识别 UTF-8/GBK
+  "menu_csv": []                       // 菜单导出 CSV，如 ["菜单地址.csv"]：modulecode,modulename,ModuleUrl,主表英文,主表中文,子表英文,子表中文；自动识别 UTF-8/GBK
 }
 ```
 
@@ -79,7 +81,7 @@ python tools/gzindex/gzevidence.py 客房管理            # 取证：规则提�
 
 ## 复用到其他项目
 
-见 **`PORTING.md`**：只需拷贝整个 `tools/gzindex/` 目录，按需做到"只要索引 / + 功能卡 / + Claude Code hook / + DeepSeek·Codex"四个级别；所需的 CLAUDE.md、AGENTS.md 片段、skill、hook、domains.json、提示词模板都在 `templates/` 中，文末附交给 agent 的落地提示词。
+见 **`PORTING.md`**：只需拷贝整个 `tools/epindex/` 目录，按需做到"只要索引 / + 功能卡 / + Claude Code hook / + DeepSeek·Codex"四个级别；所需的 CLAUDE.md、AGENTS.md 片段、skill、hook、domains.json、提示词模板都在 `templates/` 中，文末附交给 agent 的落地提示词。
 
 ## 已知限制
 
@@ -92,22 +94,12 @@ python tools/gzindex/gzevidence.py 客房管理            # 取证：规则提�
 
 ## 自动更新（与 agent 无关）
 
-`trace` / `q` 执行前自动增量 build：仅 Windows（hgfs 上太慢跳过）、索引 5 分钟内更新过则跳过、环境变量 `GZINDEX_NO_AUTO=1` 关闭。
+`trace` / `q` 执行前自动增量 build：仅 Windows（hgfs 上太慢跳过）、索引 5 分钟内更新过则跳过、环境变量 `EPINDEX_NO_AUTO=1` 关闭。
 因此 Claude Code / Codex / 其他 agent 只要按 `AGENTS.md` 调用脚本，拿到的就是最新索引，不依赖各家 hook 机制。
 
 ## 会话自动更新（Claude Code SessionStart 钩子，可选）
 
-`.claude/settings.json`：
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [ { "type": "command", "timeout": 120,
-        "command": "cd \"$CLAUDE_PROJECT_DIR\" && { python --version >/dev/null 2>&1 && python tools/gzindex/gzindex.py build --auto || python3 tools/gzindex/gzindex.py build --auto; }" } ] }
-    ]
-  }
-}
-```
+把 `templates/settings.json` 复制为 `.claude/settings.json`（已有就合并其中的 `SessionStart` 段）。命令会依次尝试 `python`、`python3`、`py -3`，都找不到时只输出提示、不报错。
 
 ## 功能卡变更提示（hook）
 
@@ -116,5 +108,5 @@ python tools/gzindex/gzevidence.py 客房管理            # 取证：规则提�
   2. 只落在"通用"兜底域、文件数 ≥5 的新模块/包 → 由人决定 `card --add` 建卡，或 `card --ignore` 归通用。
 - 判断依据是 `_docs/features/.card_state.json`：记录每个域"上次生成卡片时"各文件的 sha，以及已知的未归属模块/包。每次 `card`/`--sync`/`--add` 生成后自动更新；首次运行时以当前状态为基线。
 - 提示末尾带一句给 AI 助手的说明："告知用户并询问是否执行，用户未同意前不执行"。
-- 关闭提示：环境变量 `GZINDEX_NO_CARD_HINT=1`。
+- 关闭提示：环境变量 `EPINDEX_NO_CARD_HINT=1`。
 - Codex / DeepSeek 等没有 hook 的 agent：AGENTS.md 中要求开始任务前执行一次 `card --pending`；可直接复制的提示词见 `_docs/agent-prompts.md`。

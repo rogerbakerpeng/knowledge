@@ -16,7 +16,7 @@
 | [产品逆向](产品逆向/index.md) | Epoint 产品反编译源码与分析报告（电子签章、CA签章等） |
 | [移动开发](移动开发/index.md) | EMP8/电子交易APP/M8跨端：官方学习包、ejsv4 源码、cs0822 架构分析、不见面开标H5、建设工程H5改造 |
 | [素材](素材/index.md) | 产品界面截图与图示素材，带画面要点导读，做方案/原型时找参考 |
-| [技能](skill/index.md) | 可安装的技能：脑爆调研、提示词与技能优化、招标范本结构化切分、M8跨端、交易App移动端开发、Gemini前端界面设计、gzindex源码定位索引 |
+| [技能](skill/index.md) | 可安装的技能：脑爆调研、提示词与技能优化、招标范本结构化切分、M8跨端、交易App移动端开发、Gemini前端界面设计、epindex源码定位索引 |
 
 ## 快速入口
 
@@ -28,7 +28,7 @@
 
 - [招标范本结构化切分技能](skill/tender-template-structuring/使用说明.md)：把招标文件范本（Word）切成招标工具可导入的结构化素材——招标菜单、标记埋点、投标菜单 html、扫描件清单，支持已批注/原始/换版三种场景。
 
-- [gzindex 源码定位索引](skill/gzindex/index.md)：新点 F9 项目的纯 Python 定位索引工具包——`trace` 菜单/URL/bean/类/表 → 调用链与 `文件:行号`，`q` 按报错文案查代码，`check` 校验文件变更，业务功能卡；拷贝 `tools/gzindex/` 到新项目、改 `gzindex.json` 即可使用，附 Claude Code hook 与 AGENTS.md 规则模板；关键字：源码定位、调用链、影响面、gz-locate、禁止全量扫描。
+- [epindex 源码定位索引](skill/epindex/index.md)（原名 gzindex，[用途与原理图文说明](skill/epindex/epindex工具说明.html)）：新点 F9 项目的纯 Python 定位索引工具包——`trace` 菜单/URL/bean/类/表 → 调用链与 `文件:行号`，`q` 按报错文案查代码，`check` 校验文件变更，业务功能卡；拷贝 `tools/epindex/` 到新项目、改 `epindex.json` 即可使用，附 Claude Code hook 与 AGENTS.md 规则模板；关键字：源码定位、调用链、影响面、ep-locate、gzindex、禁止全量扫描。
 
 - [Epoint 新点应用启动技能](流程规范/010-Epoint应用启动/index.md)：Maven tomcat7:run、IDEA/JRebel、Redis、陈旧 JAR 排查、启动时间预期与成功判定。
 - [Epoint 框架加解密工具排查手册](技术笔记/Epoint框架加解密工具排查手册.md)：共享版已移除具体凭据。

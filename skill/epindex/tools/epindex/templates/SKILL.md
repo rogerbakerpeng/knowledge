@@ -1,11 +1,11 @@
 ---
-name: gz-locate
-description: <项目名>问题排查与已有需求修改的快速定位。用户报问题（页面报错、按钮无反应、数据不对、推送失败、定时任务、工作流卡住、只给报错截图/日志/菜单名/表名）或要在已有功能上改需求时，先用 gzindex 索引定位到少量文件再细读，禁止全量扫描源码。
+name: ep-locate
+description: <项目名>问题排查与已有需求修改的快速定位。用户报问题（页面报错、按钮无反应、数据不对、推送失败、定时任务、工作流卡住、只给报错截图/日志/菜单名/表名）或要在已有功能上改需求时，先用 epindex 索引定位到少量文件再细读，禁止全量扫描源码。
 ---
 
-# 快速定位流程（gzindex）
+# 快速定位流程（epindex）
 
-脚本：`tools/gzindex/gzindex.py`（说明见 `tools/gzindex/README.md`），索引目录 `_docs/index/`。
+脚本：`tools/epindex/epindex.py`（说明见 `tools/epindex/README.md`），索引目录 `_docs/index/`。
 
 ## 1. 提取入口关键字
 从用户描述中挑最具体的一个：菜单名/菜单编码 > 页面 URL > `xxxaction`/cmd > 堆栈里的类名 > 表名 > 报错中文文案 > 接口路径/配置项。
@@ -15,8 +15,8 @@ description: <项目名>问题排查与已有需求修改的快速定位。用�
 
 ## 2. 查索引（按顺序，命中即停）
 ```bash
-python tools/gzindex/gzindex.py trace <关键字>      # 菜单/URL/bean/类/表 → 整条调用链 + 文件:行号
-python tools/gzindex/gzindex.py q <关键字>          # trace 未命中时全文索引（报错文案、配置、接口路径）
+python tools/epindex/epindex.py trace <关键字>      # 菜单/URL/bean/类/表 → 整条调用链 + 文件:行号
+python tools/epindex/epindex.py q <关键字>          # trace 未命中时全文索引（报错文案、配置、接口路径）
 ```
 `trace`/`q` 在 Windows 上查询前会自动增量更新索引（5 分钟内不重复），不用先 build。
 也可直接 grep `_docs/index/*.tsv`（列说明见 README）。常用：
@@ -27,7 +27,7 @@ python tools/gzindex/gzindex.py q <关键字>          # trace 未命中时全�
 
 ## 3. 校验并细读
 ```bash
-python tools/gzindex/gzindex.py check <命中文件...>
+python tools/epindex/epindex.py check <命中文件...>
 ```
 - "未变更"：信任索引，只读命中文件的相关方法（按行号 Read offset/limit）。
 - "已变更/未索引"：以源码为准细读该文件；结束前执行 `build` 刷新。
@@ -38,6 +38,6 @@ python tools/gzindex/gzindex.py check <命中文件...>
 索引全无命中时，只在 trace/q 给出的**模块目录**内 grep，排除 `target/`、`node_modules/`；仍无结果再询问用户补充菜单名或报错截图，不做全仓扫描。
 
 ## 5. 收尾（改了代码时必须做）
-1. `python tools/gzindex/gzindex.py build` 增量刷新索引；
-2. `python tools/gzindex/gzindex.py card --sync <域名>` 刷新卡片自动部分（会话开始时 hook 若提示"卡片过期/新模块"，先询问用户再执行 `--sync`/`--add`/`--ignore`）；规则有变化时同步改"业务规则"
-3. 在 `_docs/features/<业务域>.md` 的"变更记录"里追加：日期、需求/问题、改动文件、关键规则（不确定是否已有卡：`gzindex.py card --cover` 看文件是否未归属；没有该业务域：`gzindex.py card --add <域名> <模块片段> [包…]` 新建 → `python tools/gzindex/gzevidence.py <域名>` 取证后写规则）。
+1. `python tools/epindex/epindex.py build` 增量刷新索引；
+2. `python tools/epindex/epindex.py card --sync <域名>` 刷新卡片自动部分（会话开始时 hook 若提示"卡片过期/新模块"，先询问用户再执行 `--sync`/`--add`/`--ignore`）；规则有变化时同步改"业务规则"
+3. 在 `_docs/features/<业务域>.md` 的"变更记录"里追加：日期、需求/问题、改动文件、关键规则（不确定是否已有卡：`epindex.py card --cover` 看文件是否未归属；没有该业务域：`epindex.py card --add <域名> <模块片段> [包…]` 新建 → `python tools/epindex/epevidence.py <域名>` 取证后写规则）。

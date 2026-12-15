@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gzindex - 新点 F9/miniUI 项目轻量定位索引（纯标准库，Python 3.7+，Windows/Linux 通用）
+epindex - 新点 F9/miniUI 项目轻量定位索引（纯标准库，Python 3.7+，Windows/Linux 通用）
 
 链路：菜单 -> 页面URL -> html/js -> action bean(cmd) -> Action类 -> Service/API -> Entity/表
 
-用法（在任意目录执行均可，项目根由 gzindex.json 的 root 决定）:
-  python gzindex.py build            增量更新索引（只重新解析变化的文件）
-  python gzindex.py build --full     全量重建
-  python gzindex.py trace <关键字>   按链路追踪：菜单名/URL/bean/类名/表名
-  python gzindex.py q <关键字>       在全部索引中搜索
-  python gzindex.py check <文件...>  检查文件相对索引是否已变更（不传则检查全部）
-  python gzindex.py card [域名...]   按 _docs/features/domains.json 生成业务功能卡自动部分（见 gzcard.py）
-  通用参数: --config <gzindex.json>  --roots a,b  --out <目录>
+用法（在任意目录执行均可，项目根由 epindex.json 的 root 决定）:
+  python epindex.py build            增量更新索引（只重新解析变化的文件）
+  python epindex.py build --full     全量重建
+  python epindex.py trace <关键字>   按链路追踪：菜单名/URL/bean/类名/表名
+  python epindex.py q <关键字>       在全部索引中搜索
+  python epindex.py check <文件...>  检查文件相对索引是否已变更（不传则检查全部）
+  python epindex.py card [域名...]   按 _docs/features/domains.json 生成业务功能卡自动部分（见 epcard.py）
+  通用参数: --config <epindex.json>  --roots a,b  --out <目录>
 """
 import argparse
 import functools
@@ -54,7 +54,7 @@ def read_text(path):
 
 
 def load_cfg(args):
-    cfg_path = args.config or os.path.join(HERE, "gzindex.json")
+    cfg_path = args.config or os.path.join(HERE, "epindex.json")
     cfg = dict(DEFAULT_CFG)
     base = HERE
     if os.path.exists(cfg_path):
@@ -439,7 +439,7 @@ def build(cfg, full=False, quiet=False):
         json.dump({"ver": CACHE_VER, "root": root, "built": time.strftime("%Y-%m-%d %H:%M:%S"),
                    "files": new_cache}, f, ensure_ascii=False)
     stats = emit(cfg, new_cache)
-    print("gzindex: 扫描 %d 文件(%.1fs)，重新解析 %d，内容未变 %d，删除 %d，总耗时 %.1fs"
+    print("epindex: 扫描 %d 文件(%.1fs)，重新解析 %d，内容未变 %d，删除 %d，总耗时 %.1fs"
           % (len(files), t_scan, n_parsed, n_same, removed, time.time() - t0))
     if quiet:
         return
@@ -849,8 +849,8 @@ def check(cfg, files):
 
 def auto_refresh(cfg, max_age=300):
     """查询前自动增量更新：与具体 agent/harness 无关。
-    仅 Windows 本地盘执行（约 2 秒）；索引 5 分钟内更新过则跳过；GZINDEX_NO_AUTO=1 可关闭。"""
-    if os.name != "nt" or os.environ.get("GZINDEX_NO_AUTO") == "1":
+    仅 Windows 本地盘执行（约 2 秒）；索引 5 分钟内更新过则跳过；EPINDEX_NO_AUTO=1 可关闭。"""
+    if os.name != "nt" or os.environ.get("EPINDEX_NO_AUTO") == "1":
         return False
     cp = cache_path(cfg)
     if os.path.exists(cp) and time.time() - os.path.getmtime(cp) < max_age:
@@ -884,19 +884,19 @@ def main():
         sys.exit("关键字为空（若 PowerShell 中文参数异常，请先执行 [Console]::InputEncoding=[Text.Encoding]::UTF8 或改用英文类名/表名）")
     if a.cmd == "build":
         if a.auto and os.name != "nt":
-            print("gzindex: 非 Windows 环境跳过自动 build（定位后用 check 校验文件）")
+            print("epindex: 非 Windows 环境跳过自动 build（定位后用 check 校验文件）")
         else:
             build(cfg, a.full, quiet=a.auto)
-        if a.auto and os.environ.get("GZINDEX_NO_CARD_HINT") != "1":
+        if a.auto and os.environ.get("EPINDEX_NO_CARD_HINT") != "1":
             sys.path.insert(0, HERE)
-            import gzcard
-            gzcard.apply_cfg(cfg)
+            import epcard
+            epcard.apply_cfg(cfg)
             if not os.path.exists(os.path.join(cfg["_root"], "_docs/features/domains.json")):
                 return  # 未启用功能卡：静默
             try:
-                gzcard.pending(cfg, cache_path(cfg), hook=True)
+                epcard.pending(cfg, cache_path(cfg), hook=True)
             except Exception as e:  # 提示失败不影响会话
-                print("gzindex: 功能卡检查跳过（%s）" % e)
+                print("epindex: 功能卡检查跳过（%s）" % e)
     elif a.cmd == "q":
         auto_refresh(cfg)
         q(cfg, " ".join(a.args))
@@ -905,8 +905,8 @@ def main():
         trace(cfg, " ".join(a.args), a.depth)
     elif a.cmd == "card":
         sys.path.insert(0, HERE)
-        import gzcard
-        gzcard.apply_cfg(cfg)
+        import epcard
+        epcard.apply_cfg(cfg)
         spec = os.path.join(cfg["_root"], "_docs/features/domains.json")
         if a.init:
             if os.path.exists(spec):
@@ -920,19 +920,19 @@ def main():
             print("已创建 %s：请把\"示例业务域\"改成实际业务域（或用 card --add 逐个添加后删掉示例），再执行 card 生成卡片。" % spec)
             return
         if not os.path.exists(spec):
-            sys.exit("尚未启用功能卡：先执行 python tools/gzindex/gzindex.py card --init")
+            sys.exit("尚未启用功能卡：先执行 python tools/epindex/epindex.py card --init")
         if a.cover:
-            gzcard.cover(cfg, cache_path(cfg), a.cover)
+            epcard.cover(cfg, cache_path(cfg), a.cover)
         elif a.pending:
-            gzcard.pending(cfg, cache_path(cfg), int(a.args[0]) if a.args else 5)
+            epcard.pending(cfg, cache_path(cfg), int(a.args[0]) if a.args else 5)
         elif a.sync:
-            gzcard.sync(cfg, read_tsv, cache_path(cfg), a.args)
+            epcard.sync(cfg, read_tsv, cache_path(cfg), a.args)
         elif a.add:
-            gzcard.add_domain(cfg, read_tsv, cache_path(cfg), a.args)
+            epcard.add_domain(cfg, read_tsv, cache_path(cfg), a.args)
         elif a.ignore:
-            gzcard.ignore(cfg, cache_path(cfg), a.args)
+            epcard.ignore(cfg, cache_path(cfg), a.args)
         else:
-            gzcard.run(cfg, read_tsv, cache_path(cfg), a.args, a.list)
+            epcard.run(cfg, read_tsv, cache_path(cfg), a.args, a.list)
     else:
         check(cfg, a.args)
 
