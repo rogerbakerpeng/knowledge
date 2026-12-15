@@ -34,7 +34,7 @@
 - [Epoint 框架加解密工具排查手册](技术笔记/Epoint框架加解密工具排查手册.md)：共享版已移除具体凭据。
 - [M8 移动框架离线文档](技术笔记/010-M8移动框架离线文档/index.md)：M8 跨端框架 264 页 + EJS-JSSDK 15 模块 API 整站镜像（含图），离线替代仅内网可达的 epoint-mrc-mcp 文档服务；查 EM 组件 / Util / EJS API 直接翻目录。
 - [电子签章产品逆向](产品逆向/010-电子签章EpQzFileServer/index.md)：EpQzFileServer 签章引擎逆向分析——接入协议（token/SM4/同域部署）、云签流程、CA互认签名规则、接口清单、风险与整改清单、授权到期提醒；关键字：电子签章、CA签章、OFD、标证通、投标文件解密。
-- [交易APP移动端架构分析](移动开发/030-交易APP移动端架构分析/index.md)：cs0822.apk 反编译结论——EMP8/EJS/H5 三层关系、EJS 全链路（callApi→JSBridge→IBridgeImpl）、8.0 交付全景（tpframe/tpbidder）、FMUI+Action 与 H5+Rest 两种页面模式、V7 接口规范；关键字：EMP8、EJS、JSBridge、一网通办、不见面开标、标证通。
+- [交易APP移动端架构分析](移动开发/030-交易APP移动端架构分析/index.md)：cs0822.apk 反编译结论——EMP8/EJS/H5 三层关系、EJS 全链路（callApi→JSBridge→IBridgeImpl）、8.0 交付全景（tpframe/tpbidder）、FMUI+Action 与 H5+Rest 两种页面模式、V7 接口规范；附 [EMP8 后台操作图解](移动开发/030-交易APP移动端架构分析/EMP8后台操作图解.md)（9 张截图：移动APP管理、应用管理、修改 H5 应用地址、卡片管理、基座小程序/原生应用、配置中心）；关键字：EMP8、EMP8后台截图、ePaaS管理控制台、应用中心、菜单配置、EJS、JSBridge、一网通办、不见面开标、标证通。
 - [不见面开标H5](移动开发/040-不见面开标H5/index.md)：移动开标大厅 H5 工程 ejs.m8.withoutmeeting——与建设工程 H5 分开编译发布、共用 App token 不走二次单点登录；启动链白屏排查；返回后列表变空的修复；**依赖版本必须锁定**（ejsv4 4.0.2-d、vue 2.6.12，升级导致白屏的教训）；Node14 构建与 SVN 发布回滚；关键字：不见面开标、移动开标大厅、withoutmeeting、BidOpening、白屏、keepAlive、ejsv4版本。
 - [建设工程H5改造](移动开发/050-建设工程H5改造/index.md)：建设工程 PC 页面改 H5（ejs.m8.gzggzy 的 jsgc 模块 + 后端 app-jsgc-gz）——前后端编译打包与部署顺序；测试环境不覆盖 config.js，isFormal 按域名自动判断；**EMP8 后台把菜单 h5url 从 PC 地址改成 `pages/h5/index.html#/jsgc/<路由>`，重新登录生效**；路由对照表；关键字：建设工程H5、jsgc、h5url、菜单切换、场地占用、app-jsgc-gz、tpframe_cs。
 - [智能辅助评标界面素材](素材/index.md)：三套评审系统界面截图——开评标系统技术标打分界面（AI评分+专家复核+四层证据链）、陕西公共资源形式评审（合格制三态+AI结构化比对）、江苏水利形式评审（流程泳道+7人工批量转审+签章遮挡提取）；关键字：辅助评标、AI评审、大模型评审、智能评审、形式评审、合格制、签章识别。

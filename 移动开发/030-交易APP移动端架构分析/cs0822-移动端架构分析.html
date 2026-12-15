@@ -325,14 +325,6 @@ token 生成 / 校验：TokenUtils.createToken("emp8userext") / TokenUtils.valid
       <tr><td>—</td><td>门户和角色体系（中心 / 甲方 / 乙方 / 代理 / 专家）、<code>portal_role_relation</code>、消息订阅勾选 APP</td></tr>
       <tr><td>—</td><td>微信小程序：需要 https 备案域名，<code>EpointMBXcx.properties</code>（APPID、SECRET），<code>appletmodule.json</code> 按角色配置常用应用</td></tr>
     </table>
-    <h3>仍然缺的（需要向团队要）</h3>
-    <ul class="warn">
-      <li><s>H5 调用自定义 EJS 模块的写法</s> → 已解决：<code>ejs.callApi({mudule,name,data})</code>（来自 ejsv4 源码）</li>
-      <li><s>标准版 H5 工程 <code>ejs.m7.bidding.v3</code> 源码位置</s> → 已核实（见下方「广州实战补齐」）：生产跑在 eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code>，源码由多个独立 Git 仓库按子目录拼装（<code>ejs.m8.gzggzy</code> → <code>pages/h5/</code>，<code>ejs.m8.web</code> → <code>pages/web/</code> 等），位于内网 <code>192.168.0.200/dzjy/projects/2025020193/app/h5/code/gzjy/</code></li>
-      <li><s>8.0 版移动端接口放在哪</s> → 已明确：<b>和 PC 一样，以 jar 包的形式放在 tpframe / tpbidder 的 lib 里</b>，个性化方式也和 PC 一样</li>
-      <li>EMP8 后台（<code>ywtb.gzggzy.cn/EMP831</code>）已确认存在「广交易APP（公众版）」与「广州建设工程（内部版）」两个应用，后续可继续补齐其内部参数、菜单/门户挂载、外部用户扩展与版本更新配置的实际截图与字段说明</li>
-      <li>文档里的截图（docx 内嵌图片）这次没有提取</li>
-    </ul>
   </div>
 </section>
 
@@ -370,6 +362,7 @@ token 生成 / 校验：TokenUtils.createToken("emp8userext") / TokenUtils.valid
   <h2>菜单为什么在 EMP8 后台配置（源码已核实）</h2>
   <div class="card">
     <p style="margin-top:0"><b>App 里的菜单不是写在代码里的，而是登录后从 EMP8 后台拉下来的。</b>你在后台配好一个“应用”，填上 H5 地址，App 就会多出一个入口，点进去用 EJS 打开这个 H5。<b>加菜单不用改 App、不用重新打包。</b></p>
+    <p>后台每个页面的截图和操作步骤（APP 列表、应用管理、修改 H5 地址、卡片管理、基座小程序与原生应用、配置中心）见 <a href="EMP8后台操作图解.md">EMP8 后台操作图解</a>。</p>
 <pre><code> EMP8 后台：① 新建「应用」(名称/图标/H5地址 或 Android入口 或 小程序)  ② 挂到 Tab/门户/卡片  ③ 给角色授权
         │ 登录后拉取（前缀 platform_url = …/emp831_cs/rest/mobile/）
         ▼
@@ -845,7 +838,7 @@ H5 → bjmejsapi.playWithURL / showPlayer / joinFspMeeting(好视通)</code></pr
       <tr><td><code>ejs.m8.web</code></td><td><code>dist/</code></td><td>eCloud 容器 <code>ejs_m7_bidding_v3_66_8081</code> → <code>pages/web/</code></td><td>移动门户首页（<code>#/homepage</code>）及「交易服务」3 列轮播</td></tr>
       <tr><td><code>ejs.m8.hompage</code> / <code>withoutmeeting</code> / <code>m8.qywx.homepage</code></td><td>各仓独立构建</td><td>APP 首页 / 不见面开标 / 企微页面</td><td>均位于内网 <code>192.168.0.200/dzjy/projects/2025020193/app/h5/code/gzjy/</code></td></tr>
       <tr><td>Java 聚合仓（<code>app-product</code> + <code>app-project</code>）</td><td>Maven jar</td><td>合并至 PC 业务服务（<code>ywtb</code>/<code>szhjy</code>/<code>sjjy</code> 三条线）</td><td>不含 H5 源码；历史 <code>DealInfoController</code> 未被现网 <code>list_jsgc</code> 调用</td></tr>
-      <tr><td>EMP8 后台（<code>ywtb.gzggzy.cn/EMP831</code>）</td><td>在线配置</td><td>「移动APP管理」下挂 2 个应用：<b>广交易APP（公众版）</b>、<b>广州建设工程（内部版）</b></td><td>共用 <code>clientId: 41e39bbc-…</code>（对应 H5 <code>config.js</code> 的 <code>h5Env.clientId</code>）；切勿在文档明文暴露 <code>clientsecret</code></td></tr>
+      <tr><td>EMP8 后台（<code>ywtb.gzggzy.cn/EMP831</code>）</td><td>在线配置</td><td>「移动APP管理」下挂 2 个应用：<b>广交易APP（公众版）</b>、<b>广州建设工程（内部版）</b></td><td>各 APP 的 <code>clientId</code> 前缀相同（<code>41e39bbc-…</code>）、尾号不同：一网通办 <code>…fb92</code> 对应 H5 <code>config.js</code> 的 <code>h5Env.clientId</code>，广州建设工程 <code>…fb95</code> 对应 <code>jsgcEmp8AppKey</code>（测试环境截图核实，见 <a href="EMP8后台操作图解.md">EMP8 后台操作图解</a>）；切勿在文档明文暴露 <code>clientsecret</code></td></tr>
     </table>
     <p class="note">⚠ <b>双入口硬编码提醒</b>：并非所有菜单都在 EMP8 后台配。「交易服务」专区宫格在 <code>ejs.m8.web</code>（<code>homepage/index.vue</code> 的 <code>serverlist</code>）和 <code>ejs.m8.gzggzy</code>（<code>ZqfwComponent.vue</code> 的 <code>listData</code>）<b>各硬编码了一份</b>（图标为 208×212 含文字 PNG）。新增专区（如「场景服务」）必须<b>两仓同步更新 + 新增对应 <code>/list/list_xxx</code> 页面</b>。</p>
 
